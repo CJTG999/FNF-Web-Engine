@@ -74,7 +74,8 @@
         }
         .keybind-grid input {
             text-align: center;
-            padding: 5px;
+            padding: 8px 5px;
+            font-weight: bold;
             text-transform: uppercase;
         }
 
@@ -131,6 +132,30 @@
         .btn-start:hover:not(:disabled) { transform: scale(1.05); }
         .btn-start:disabled { background: #333; color: #666; cursor: not-allowed; }
 
+        .pause-btn {
+            padding: 14px 28px;
+            font-size: 16px;
+            font-weight: 800;
+            background: #1a1a1a;
+            color: #fff;
+            border: 2px solid #333;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 100%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .pause-btn:hover, .pause-btn.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(56, 239, 125, 0.4);
+        }
+
         .hidden-ui { display: none !important; }
 
         #toast {
@@ -147,6 +172,10 @@
             z-index: 1000;
         }
         #toast.show { transform: translateY(0); }
+
+        body.playing-active #sidebar {
+            display: none !important;
+        }
     </style>
 </head>
 <body>
@@ -156,6 +185,9 @@
 
     <span class="section-header">Volumes</span>
     <div class="input-group">
+        <label>Master <span id="vol-master-val">50%</span></label>
+        <input type="range" id="vol-master" min="0" max="1" step="0.05" value="0.5">
+
         <label>Instrumental <span id="vol-inst-val">50%</span></label>
         <input type="range" id="vol-inst" min="0" max="1" step="0.05" value="0.5">
         
@@ -168,7 +200,7 @@
 
     <span class="section-header">Preset Manager</span>
     <div class="input-group">
-        <label>Import Songpack (.wem)</label>
+        <label>Import Songpack (.wem / .zip)</label>
         <input type="file" id="songpack-up" accept=".wem,.zip">
     </div>
     <div class="input-group">
@@ -181,7 +213,7 @@
 
     <span class="section-header">Manual Imports</span>
     <div class="input-group">
-        <label>Upload Single Pack (.wem)</label>
+        <label>Upload Single Pack (.wem / .zip)</label>
         <input type="file" id="zip-up" accept=".wem,.zip">
     </div>
     <div class="input-group">
@@ -218,36 +250,48 @@
         </div>
     </div>
 
-    <span class="section-header">Controls</span>
+    <span class="section-header">Controls (Arrow Keys Always Active)</span>
     <div class="input-group">
-        <label>Keybinds</label>
+        <label>Keybinds (Left, Down, Up, Right)</label>
         <div class="keybind-grid">
-            <input type="text" id="key-0" value="D" maxlength="1">
-            <input type="text" id="key-1" value="F" maxlength="1">
-            <input type="text" id="key-2" value="J" maxlength="1">
-            <input type="text" id="key-3" value="K" maxlength="1">
+            <input type="text" id="key-0" value="D" maxlength="1" title="Left Note Key">
+            <input type="text" id="key-1" value="F" maxlength="1" title="Down Note Key">
+            <input type="text" id="key-2" value="J" maxlength="1" title="Up Note Key">
+            <input type="text" id="key-3" value="K" maxlength="1" title="Right Note Key">
         </div>
     </div>
 
     <div class="input-group">
-        <button id="arrow-toggle" class="menu-btn">CONTROL: LETTERS</button>
         <button id="scroll-toggle" class="menu-btn">DOWNSCROLL: ON</button>
         <button id="middle-toggle" class="menu-btn">MIDDLESCROLL: OFF</button>
         <button id="bot-toggle" class="menu-btn">BOTPLAY: OFF</button>
         <button id="hitsound-toggle" class="menu-btn">HIT SOUNDS: ON</button>
         <button id="ghost-toggle" class="menu-btn">GHOST TAPPING: ON</button>
+        <button id="fullscreen-toggle" class="menu-btn">FULLSCREEN: ON</button>
     </div>
     
     <div class="input-group">
-        <label>Scroll Speed: <span id="speed-val">1.5</span></label>
-        <input type="range" id="speed-slider" min="1" max="5" step="0.1" value="1.5">
+        <label>Scroll Speed: <span id="speed-val">1.6</span></label>
+        <input type="range" id="speed-slider" min="0.1" max="5" step="0.1" value="1.6">
+    </div>
+    <div class="input-group">
+        <label>Playback Speed: <span id="playspeed-val">1.0x</span></label>
+        <input type="range" id="playspeed-slider" min="0.25" max="2.0" step="0.05" value="1.0">
     </div>
 </div>
 
 <div id="main-stage">
     <div id="start-screen" class="overlay">
         <button id="start-btn" class="btn-start" disabled>AWAITING ASSETS</button>
-        <p style="color: #888; margin-top: 15px; font-family: monospace;">[SPACE] Start • [R] Restart</p>
+        <p style="color: #888; margin-top: 15px; font-family: monospace;">[ENTER or SPACE] Start • [ENTER] Pause • [R] Restart • [DFJK or ARROWS] Play</p>
+    </div>
+    <div id="pause-screen" class="overlay hidden">
+        <h2 style="color: #fff; margin: 0 0 25px 0; font-size: 36px; font-weight: 900; letter-spacing: 2px;">PAUSED</h2>
+        <div id="pause-menu" style="display: flex; flex-direction: column; gap: 12px; width: 220px;">
+            <button class="pause-btn active" id="pause-btn-resume" data-action="resume">RESUME</button>
+            <button class="pause-btn" id="pause-btn-restart" data-action="restart">RESTART</button>
+            <button class="pause-btn" id="pause-btn-end" data-action="end">END</button>
+        </div>
     </div>
     <canvas id="game"></canvas>
 </div>
@@ -255,23 +299,30 @@
 <div id="toast">Ready!</div>
 
 <script>
-/**
- * FNF WEB ENGINE - WITH .WEM ARCHIVE IMPORT
- */
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const startBtn = document.getElementById('start-btn');
 const startScreen = document.getElementById('start-screen');
+const pauseScreen = document.getElementById('pause-screen');
+const pauseBtns = [
+    document.getElementById('pause-btn-resume'),
+    document.getElementById('pause-btn-restart'),
+    document.getElementById('pause-btn-end')
+];
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
 // Volume Nodes
+const masterGain = audioCtx.createGain();
+masterGain.gain.value = 0.5;
+masterGain.connect(audioCtx.destination);
+
 const instGain = audioCtx.createGain();
 const vocGain = audioCtx.createGain();
 const hitGain = audioCtx.createGain();
-instGain.connect(audioCtx.destination);
-vocGain.connect(audioCtx.destination);
-hitGain.connect(audioCtx.destination);
+instGain.connect(masterGain);
+vocGain.connect(masterGain);
+hitGain.connect(masterGain);
 
 const BUILT_IN_PRESETS = {
     guns: {
@@ -288,10 +339,12 @@ const HITSOUND_URL = "https://codehs.com/uploads/09743623372843dc76af5b7736be668
 const ARROW_PNG_URL = "https://codehs.com/uploads/18203ab3287b8e13f9dbfa755b53691e";
 
 let instBuf, vocBuf, hitSoundBuf, instSource, vocSource;
-let isPlaying = false, startTime = 0, songTime = 0;
+let isPlaying = false, isPaused = false, startTime = 0, pausedAt = 0, songTime = 0;
+let pauseSelectedIndex = 0;
 let notes = [], activeNotes = [];
-let scrollSpeed = 2.5, isDownscroll = true, isBotplay = false, useHitSounds = true, ghostTapping = true, isMiddlescroll = false;
-let useArrowKeys = false; 
+let scrollSpeed = 1.6, playbackSpeed = 1.0, isDownscroll = true, isBotplay = false, useHitSounds = true, ghostTapping = true, isMiddlescroll = false, isFullscreen = true;
+
+
 let health = 0.5, score = 0, combo = 0, totalMisses = 0;
 let noteStyle = 'arrows';
 
@@ -308,6 +361,7 @@ let atlasData = {};
 let tintCache = [null, null, null, null]; 
 let receptorCache = [null, null, null, null]; 
 
+// Configured Keybinds defaulting to DFJK
 let keys = ['d', 'f', 'j', 'k'];
 let keyPressedState = [false, false, false, false];
 let opponentPressedState = [false, false, false, false];
@@ -350,7 +404,131 @@ async function initAssets() {
         updateTintCache();
         startBtn.innerText = "AWAITING SONG SELECT";
         showToast("Engine Ready");
+        
+        // Auto-scan and load songpacks from ./songpacks/
+        autoLoadSongpacks();
     } catch(e) { console.error(e); }
+}
+
+// Reusable function to parse a songpack archive (.wem / .zip)
+async function loadSongpackArchive(fileData, packName = "songpack.wem") {
+    try {
+        const zip = await JSZip.loadAsync(fileData);
+        const songsFound = {};
+
+        // Iterate over all files inside the archive regardless of folder depth
+        for (let path in zip.files) {
+            const entry = zip.files[path];
+            if (entry.dir) continue;
+
+            const cleanPath = path.replace(/\\/g, '/');
+            const parts = cleanPath.split('/').filter(p => p.length > 0);
+            
+            let songName = parts.length > 1 ? parts[parts.length - 2] : "Root Track";
+            const fileName = parts[parts.length - 1].toLowerCase();
+
+            if (!songsFound[songName]) {
+                songsFound[songName] = { inst: null, voc: null, chart: null, name: songName };
+            }
+
+            if (fileName === 'audio.wav' || fileName.startsWith('audio') || fileName.includes('inst') || fileName.includes('instrumental')) {
+                songsFound[songName].inst = entry;
+            } else if (fileName.includes('voc') || fileName.includes('voices') || fileName.includes('vocal')) {
+                songsFound[songName].voc = entry;
+            } else if (fileName.endsWith('.json')) {
+                if (!songsFound[songName].chart || fileName.includes(songName.toLowerCase())) {
+                    songsFound[songName].chart = entry;
+                }
+            }
+        }
+
+        const select = document.getElementById('preset-select');
+        let addedCount = 0;
+
+        for (let songKey in songsFound) {
+            const s = songsFound[songKey];
+            
+            if (!s.inst) {
+                for (let path in zip.files) {
+                    const entry = zip.files[path];
+                    const fn = path.toLowerCase();
+                    if (!entry.dir && (fn.endsWith('.wav') || fn.endsWith('.ogg') || fn.endsWith('.mp3'))) {
+                        if (s.voc !== entry) {
+                            s.inst = entry;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (s.inst && s.chart) {
+                const uniqueId = "pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+                importedPackSongs[uniqueId] = s;
+
+                const opt = document.createElement('option');
+                opt.value = uniqueId;
+                opt.innerText = `(${packName}) ${s.name}`;
+                select.appendChild(opt);
+                addedCount++;
+            }
+        }
+
+        if (addedCount > 0) {
+            showToast(`Loaded ${addedCount} Track(s) from ${packName}`);
+        }
+        return addedCount;
+    } catch (err) {
+        console.error(`Error reading ${packName}:`, err);
+        return 0;
+    }
+}
+
+// Automatically searches ./songpacks/ index or directory listing
+async function autoLoadSongpacks() {
+    let filesToFetch = [];
+
+    // Attempt 1: Fetch index.json or manifest.json if present (e.g. ["pack1.wem", "pack2.wem"])
+    try {
+        const res = await fetch('./songpacks/index.json');
+        if (res.ok) {
+            const list = await res.json();
+            if (Array.isArray(list)) filesToFetch.push(...list);
+        }
+    } catch (e) {}
+
+    // Attempt 2: Fetch directory index from static server to parse .wem / .zip file links
+    if (filesToFetch.length === 0) {
+        try {
+            const res = await fetch('./songpacks/');
+            if (res.ok) {
+                const text = await res.text();
+                const doc = new DOMParser().parseFromString(text, 'text/html');
+                const links = Array.from(doc.querySelectorAll('a'));
+                for (let link of links) {
+                    const href = link.getAttribute('href');
+                    if (href && (href.endsWith('.wem') || href.endsWith('.zip'))) {
+                        const fileName = href.split('/').pop();
+                        if (fileName && !filesToFetch.includes(fileName)) {
+                            filesToFetch.push(fileName);
+                        }
+                    }
+                }
+            }
+        } catch (e) {}
+    }
+
+    // Process all discovered songpack files
+    for (const fileName of filesToFetch) {
+        try {
+            const fileRes = await fetch(`./songpacks/${fileName}`);
+            if (fileRes.ok) {
+                const arrayBuf = await fileRes.arrayBuffer();
+                await loadSongpackArchive(arrayBuf, fileName);
+            }
+        } catch (e) {
+            console.warn(`Could not fetch songpack ${fileName}:`, e);
+        }
+    }
 }
 
 function updateTintCache() {
@@ -397,9 +575,6 @@ function triggerRating(diff) {
 function parseChart(json) {
     const data = json.song || json;
     notes = [];
-    scrollSpeed = data.speed || 2.5;
-    document.getElementById('speed-slider').value = scrollSpeed;
-    document.getElementById('speed-val').innerText = scrollSpeed;
 
     const sections = data.notes || [];
     sections.forEach(section => {
@@ -409,12 +584,35 @@ function parseChart(json) {
                 time: n[0],
                 lane: n[1] % 4,
                 isPlayer: n[1] < 4 ? section.mustHitSection : !section.mustHitSection,
-                hit: false, missed: false
+                holdLength: n[2] || 0,
+                hit: false, missed: false, holding: false, holdEnded: false
             });
         });
     });
     notes.sort((a,b) => a.time - b.time);
     updateStartBtn();
+}
+
+function drawHoldTail(ctx, x, yHead, yEnd, size, lane, isHolding) {
+    const cx = x + size / 2;
+    const width = 20;
+    const startY = Math.min(yHead, yEnd);
+    const endY = Math.max(yHead, yEnd);
+    const height = endY - startY;
+
+    if (height <= 0) return;
+
+    ctx.save();
+    ctx.fillStyle = colors[lane];
+    ctx.globalAlpha = isHolding ? 0.85 : 0.5;
+
+    ctx.fillRect(cx - width / 2, startY, width, height);
+
+    ctx.beginPath();
+    ctx.arc(cx, isDownscroll ? startY : endY, width / 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
 }
 
 function drawReceptor(ctx, x, y, size, lane, style, isPressed) {
@@ -502,13 +700,22 @@ function drawNote(ctx, x, y, size, lane, style, isPlayer) {
     }
 }
 
-// Volume Controls
-['inst', 'voc', 'hit'].forEach(v => {
+function setMasterVolume(val) {
+    masterGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
+    const input = document.getElementById('vol-master');
+    const display = document.getElementById('vol-master-val');
+    if (input) input.value = val;
+    if (display) display.innerText = Math.round(val * 100) + '%';
+}
+
+['master', 'inst', 'voc', 'hit'].forEach(v => {
     const input = document.getElementById(`vol-${v}`);
     const display = document.getElementById(`vol-${v}-val`);
+    if (!input) return;
     input.oninput = () => {
         const val = parseFloat(input.value);
         display.innerText = Math.round(val * 100) + '%';
+        if (v === 'master') masterGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
         if (v === 'inst') instGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
         if (v === 'voc') vocGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
         if (v === 'hit') hitGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
@@ -516,90 +723,11 @@ function drawNote(ctx, x, y, size, lane, style, isPlayer) {
     input.dispatchEvent(new Event('input'));
 });
 
-// Songpack WEM Import Handler
-// Robust .WEM / .ZIP Archive Structure Parser (Supports audio.wav)
 document.getElementById('songpack-up').onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     showToast("Parsing Archive...");
-    try {
-        const zip = await JSZip.loadAsync(file);
-        const songsFound = {};
-
-        // Iterate over all files inside the archive regardless of folder depth
-        for (let path in zip.files) {
-            const entry = zip.files[path];
-            if (entry.dir) continue;
-
-            const cleanPath = path.replace(/\\/g, '/');
-            const parts = cleanPath.split('/').filter(p => p.length > 0);
-            
-            // Determine song identity from parent folder or fallback to root
-            let songName = parts.length > 1 ? parts[parts.length - 2] : "Root Track";
-            const fileName = parts[parts.length - 1].toLowerCase();
-
-            if (!songsFound[songName]) {
-                songsFound[songName] = { inst: null, voc: null, chart: null, name: songName };
-            }
-
-            // 1. Explicitly check for audio.wav or files starting with "audio" or "inst"
-            if (fileName === 'audio.wav' || fileName.startsWith('audio') || fileName.includes('inst') || fileName.includes('instrumental')) {
-                songsFound[songName].inst = entry;
-            } 
-            // 2. Check for vocal stems
-            else if (fileName.includes('voc') || fileName.includes('voices') || fileName.includes('vocal')) {
-                songsFound[songName].voc = entry;
-            } 
-            // 3. Match chart JSONs
-            else if (fileName.endsWith('.json')) {
-                if (!songsFound[songName].chart || fileName.includes(songName.toLowerCase())) {
-                    songsFound[songName].chart = entry;
-                }
-            }
-        }
-
-        const select = document.getElementById('preset-select');
-        let addedCount = 0;
-
-        for (let songKey in songsFound) {
-            const s = songsFound[songKey];
-            
-            // Fallback: If no audio track was matched by name, pick the first audio file in that folder
-            if (!s.inst) {
-                for (let path in zip.files) {
-                    const entry = zip.files[path];
-                    const fn = path.toLowerCase();
-                    if (!entry.dir && (fn.endsWith('.wav') || fn.endsWith('.ogg') || fn.endsWith('.mp3'))) {
-                        if (s.voc !== entry) {
-                            s.inst = entry;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (s.inst && s.chart) {
-                const uniqueId = "pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
-                importedPackSongs[uniqueId] = s;
-
-                const opt = document.createElement('option');
-                opt.value = uniqueId;
-                opt.innerText = `[WEM] ${s.name}`;
-                select.appendChild(opt);
-                addedCount++;
-            }
-        }
-
-        if (addedCount > 0) {
-            showToast(`Loaded ${addedCount} Song(s)!`);
-        } else {
-            showToast("No valid song structures found in archive");
-        }
-
-    } catch (err) {
-        console.error(err);
-        showToast("Error processing archive structure");
-    }
+    await loadSongpackArchive(file, file.name);
 };
 
 // Manual Imports
@@ -632,14 +760,14 @@ document.getElementById('chart-up').onchange = (e) => {
 
 document.getElementById('zip-up').onchange = async (e) => {
     if (!e.target.files[0]) return;
-    showToast("Reading WEM/ZIP File...");
+    showToast("Reading File...");
     try {
         const zip = await JSZip.loadAsync(e.target.files[0]);
         let i, v, c;
         for (let name in zip.files) {
             const l = name.toLowerCase();
-            if (l.includes('inst')) i = zip.files[name];
-            else if (l.includes('voc')) v = zip.files[name];
+            if (l === 'audio.wav' || l.includes('audio') || l.includes('inst')) i = zip.files[name];
+            else if (l.includes('voc') || l.includes('vocal')) v = zip.files[name];
             else if (l.endsWith('.json')) c = zip.files[name];
         }
         if (i) instBuf = await decodeAudio(await i.async("arraybuffer"));
@@ -649,7 +777,6 @@ document.getElementById('zip-up').onchange = async (e) => {
     } catch(err) { showToast("Error reading file"); }
 };
 
-// UI Handlers
 document.getElementById('note-style-select').onchange = (e) => {
     noteStyle = e.target.value;
     document.getElementById('arrow-colors-ui').classList.toggle('hidden-ui', noteStyle !== 'arrows');
@@ -660,8 +787,15 @@ document.getElementById('note-style-select').onchange = (e) => {
         colors[i] = e.target.value;
         updateTintCache();
     };
+    
+    // Dynamic keybind changer mapping (Defaulted to D F J K)
     const keyInp = document.getElementById(`key-${i}`);
-    keyInp.oninput = () => { if (keyInp.value) keys[i] = keyInp.value.toLowerCase(); };
+    keyInp.oninput = () => { 
+        if (keyInp.value) {
+            keys[i] = keyInp.value.toLowerCase(); 
+            showToast(`Lane ${i+1} bound to '${keys[i].toUpperCase()}'`);
+        }
+    };
 });
 
 document.getElementById('preset-select').onchange = async (e) => {
@@ -677,7 +811,7 @@ document.getElementById('preset-select').onchange = async (e) => {
         parseChart(await fetch(p.chart).then(r => r.json()));
         showToast("Preset Ready");
     } 
-    // Imported pack songs from .wem
+    // Imported pack songs
     else if (importedPackSongs[val]) {
         showToast("Loading WEM Track...");
         const p = importedPackSongs[val];
@@ -688,35 +822,107 @@ document.getElementById('preset-select').onchange = async (e) => {
     }
 };
 
-// Game Management
 async function start() {
     if (!instBuf) return;
     if (audioCtx.state === 'suspended') await audioCtx.resume();
-    isPlaying = true; health = 0.5; score = 0; combo = 0; totalMisses = 0;
-    activeNotes = notes.map(n => ({...n, hit: false, missed: false}));
+    isPlaying = true; isPaused = false; health = 0.5; score = 0; combo = 0; totalMisses = 0;
+    activeNotes = notes.map(n => ({...n, hit: false, missed: false, holding: false, holdEnded: false}));
     
     instSource = audioCtx.createBufferSource(); instSource.buffer = instBuf;
+    instSource.playbackRate.value = playbackSpeed;
     instSource.connect(instGain);
     if (vocBuf) {
         vocSource = audioCtx.createBufferSource(); vocSource.buffer = vocBuf;
+        vocSource.playbackRate.value = playbackSpeed;
         vocSource.connect(vocGain);
     }
 
     startTime = audioCtx.currentTime;
     instSource.start(0); if (vocSource) vocSource.start(0);
+    if (isFullscreen) {
+        document.body.classList.add('playing-active');
+    }
     startScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
     requestAnimationFrame(loop);
 }
 
 function stop() {
     isPlaying = false;
+    isPaused = false;
+    document.body.classList.remove('playing-active');
     try { if(instSource) instSource.stop(); if(vocSource) vocSource.stop(); } catch(e){}
+    pauseScreen.classList.add('hidden');
     startScreen.classList.remove('hidden');
 }
 
+function updatePauseMenuUI() {
+    pauseBtns.forEach((btn, idx) => {
+        if (idx === pauseSelectedIndex) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+}
+
+function pauseGame() {
+    if (!isPlaying || isPaused) return;
+    isPaused = true;
+    document.body.classList.remove('playing-active');
+    pausedAt = (audioCtx.currentTime - startTime) * playbackSpeed;
+    try { if (instSource) instSource.stop(); } catch(e) {}
+    try { if (vocSource) vocSource.stop(); } catch(e) {}
+    pauseSelectedIndex = 0;
+    updatePauseMenuUI();
+    pauseScreen.classList.remove('hidden');
+}
+
+function resumeGame() {
+    if (!isPlaying || !isPaused) return;
+    instSource = audioCtx.createBufferSource();
+    instSource.buffer = instBuf;
+    instSource.playbackRate.value = playbackSpeed;
+    instSource.connect(instGain);
+    if (vocBuf) {
+        vocSource = audioCtx.createBufferSource();
+        vocSource.buffer = vocBuf;
+        vocSource.playbackRate.value = playbackSpeed;
+        vocSource.connect(vocGain);
+    }
+    startTime = audioCtx.currentTime - (pausedAt / playbackSpeed);
+    instSource.start(0, pausedAt);
+    if (vocSource) vocSource.start(0, pausedAt);
+    isPaused = false;
+    document.body.classList.add('playing-active');
+    pauseScreen.classList.add('hidden');
+    requestAnimationFrame(loop);
+}
+
+function triggerPauseAction(action) {
+    if (action === 'resume') {
+        resumeGame();
+    } else if (action === 'restart') {
+        stop();
+        start();
+    } else if (action === 'end') {
+        stop();
+    }
+}
+
+pauseBtns.forEach((btn, idx) => {
+    btn.onmouseenter = () => {
+        pauseSelectedIndex = idx;
+        updatePauseMenuUI();
+    };
+    btn.onclick = () => {
+        triggerPauseAction(btn.getAttribute('data-action'));
+    };
+});
+
 function loop() {
-    if (!isPlaying) return;
-    songTime = (audioCtx.currentTime - startTime) * 1000;
+    if (!isPlaying || isPaused) return;
+    songTime = (audioCtx.currentTime - startTime) * 1000 * playbackSpeed;
     ctx.fillStyle = '#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
 
     const sY = isDownscroll ? 600 : 100;
@@ -726,11 +932,29 @@ function loop() {
     opponentPressedState = [false, false, false, false];
 
     activeNotes.forEach(n => {
-        if (n.hit || n.missed) return;
+        if (n.holdLength > 0 && n.holding) {
+            if (n.isPlayer && !isBotplay && !keyPressedState[n.lane]) {
+                n.holding = false;
+                n.missed = true;
+                totalMisses++;
+                health -= 0.04;
+            } else if (songTime >= n.time + n.holdLength) {
+                n.holding = false;
+                n.holdEnded = true;
+                score += 50;
+                health = Math.min(1, health + 0.02);
+            }
+            if (n.isPlayer && isBotplay) keyPressedState[n.lane] = true;
+            if (!n.isPlayer) opponentPressedState[n.lane] = true;
+        }
+
+        const isDone = n.missed || (n.hit && !n.holding && (n.holdLength <= 0 || n.holdEnded));
+        if (isDone) return;
+
         const diff = n.time - songTime;
         const y = isDownscroll ? sY - (diff * scrollSpeed) : sY + (diff * scrollSpeed);
         
-        if (diff < -150) { 
+        if (!n.hit && diff < -150) { 
             n.missed = true; 
             if (n.isPlayer) { 
                 health -= 0.08; 
@@ -738,18 +962,35 @@ function loop() {
                 totalMisses++; 
             } 
         }
-        if (y < -100 || y > 820) return;
 
-        if (isBotplay && n.isPlayer && diff <= 0) { 
+        if (isBotplay && n.isPlayer && !n.hit && diff <= 0) { 
             n.hit = true; 
+            if (n.holdLength > 0) n.holding = true;
             playHitSound(); 
             combo++; 
             triggerRating(0); 
         }
-        if (!n.isPlayer && diff <= 0) { n.hit = true; opponentPressedState[n.lane] = true; }
+        if (!n.isPlayer && !n.hit && diff <= 0) { 
+            n.hit = true; 
+            if (n.holdLength > 0) n.holding = true;
+            opponentPressedState[n.lane] = true; 
+        }
+
         if (!n.isPlayer && isMiddlescroll) return;
 
-        drawNote(ctx, (n.isPlayer ? playerX : opponentX) + (n.lane * 110), y, 100, n.lane, noteStyle, n.isPlayer);
+        const noteX = (n.isPlayer ? playerX : opponentX) + (n.lane * 110);
+
+        if (n.holdLength > 0) {
+            const diffEnd = (n.time + n.holdLength) - songTime;
+            const yEnd = isDownscroll ? sY - (diffEnd * scrollSpeed) : sY + (diffEnd * scrollSpeed);
+            let yHead = y;
+            if (n.holding) yHead = sY;
+            drawHoldTail(ctx, noteX, yHead, yEnd, 100, n.lane, n.holding);
+        }
+
+        if (!n.hit && (y >= -100 && y <= 820)) {
+            drawNote(ctx, noteX, y, 100, n.lane, noteStyle, n.isPlayer);
+        }
     });
 
     for (let i=0; i<8; i++) {
@@ -760,6 +1001,38 @@ function loop() {
         const pressed = isPlayer ? keyPressedState[lane] : opponentPressedState[lane];
         drawReceptor(ctx, x, sY, 100, lane, noteStyle, pressed);
     }
+
+    const missX = isMiddlescroll ? 180 : canvas.width / 2;
+    const missY = isDownscroll ? 200 : 520;
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillStyle = "rgba(10, 10, 10, 0.75)";
+    ctx.strokeStyle = totalMisses > 0 ? "rgba(255, 75, 43, 0.7)" : "rgba(56, 239, 125, 0.7)";
+    ctx.lineWidth = 2;
+    const boxW = 120, boxH = 48;
+    
+    if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(missX - boxW / 2, missY - boxH / 2, boxW, boxH, 8);
+        ctx.fill();
+        ctx.stroke();
+    } else {
+        ctx.fillRect(missX - boxW / 2, missY - boxH / 2, boxW, boxH);
+        ctx.strokeRect(missX - boxW / 2, missY - boxH / 2, boxW, boxH);
+    }
+
+    ctx.font = "bold 10px Inter";
+    ctx.fillStyle = "#888888";
+    ctx.fillText("MISSES", missX, missY - 10);
+
+    ctx.font = "bold 20px Inter";
+    ctx.fillStyle = totalMisses > 0 ? "#ff4b2b" : "#38EF7D";
+    ctx.fillText(totalMisses, missX, missY + 10);
+
+    ctx.restore();
 
     ctx.save();
     const uiX = canvas.width / 2;
@@ -795,31 +1068,87 @@ function loop() {
     requestAnimationFrame(loop);
 }
 
-// Input handling
 window.onkeydown = (e) => {
     if (document.activeElement.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
     
-    if (k === ' ') { e.preventDefault(); isPlaying ? stop() : start(); return; }
+    if (e.key === '=' || e.key === '+') {
+        const newVol = Math.min(1, Math.round((masterGain.gain.value + 0.05) * 100) / 100);
+        setMasterVolume(newVol);
+        showToast(`Master Vol: ${Math.round(newVol * 100)}%`);
+        return;
+    }
+    if (e.key === '-' || e.key === '_') {
+        const newVol = Math.max(0, Math.round((masterGain.gain.value - 0.05) * 100) / 100);
+        setMasterVolume(newVol);
+        showToast(`Master Vol: ${Math.round(newVol * 100)}%`);
+        return;
+    }
+
+    if (isPaused) {
+        if (k === 'arrowup' || k === 'w') {
+            e.preventDefault();
+            pauseSelectedIndex = (pauseSelectedIndex - 1 + pauseBtns.length) % pauseBtns.length;
+            updatePauseMenuUI();
+            return;
+        }
+        if (k === 'arrowdown' || k === 's') {
+            e.preventDefault();
+            pauseSelectedIndex = (pauseSelectedIndex + 1) % pauseBtns.length;
+            updatePauseMenuUI();
+            return;
+        }
+        if (k === 'enter' || k === ' ') {
+            e.preventDefault();
+            const action = pauseBtns[pauseSelectedIndex].getAttribute('data-action');
+            triggerPauseAction(action);
+            return;
+        }
+        return;
+    }
+
+    if (k === 'enter') {
+        e.preventDefault();
+        if (isPlaying) {
+            pauseGame();
+        } else if (!startBtn.disabled) {
+            start();
+        }
+        return;
+    }
+
+    if (k === ' ') { 
+        e.preventDefault(); 
+        if (isPlaying) {
+            stop(); 
+        } else if (!startBtn.disabled) {
+            start();
+        }
+        return; 
+    }
     if (k === 'r') { stop(); start(); return; }
 
     const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
     let lane = -1;
 
-    if (useArrowKeys && arrowMap[k] !== undefined) {
+    // Direct check for Arrow Keys
+    if (arrowMap[k] !== undefined) {
         lane = arrowMap[k];
         e.preventDefault(); 
-    } else {
+    } 
+    // Direct check for custom keybinds (DFJK by default)
+    else {
         lane = keys.indexOf(k);
     }
 
     if (lane !== -1) {
         keyPressedState[lane] = true;
         if (isPlaying && !isBotplay) {
-            const note = activeNotes.find(n => n.isPlayer && !n.hit && n.lane === lane && Math.abs(n.time - songTime) < 160);
+            const note = activeNotes.find(n => n.isPlayer && !n.hit && !n.missed && n.lane === lane && Math.abs(n.time - songTime) < 160);
             if (note) { 
                 const diff = note.time - songTime;
                 note.hit = true; 
+                if (note.holdLength > 0) note.holding = true;
                 health = Math.min(1, health + 0.02); 
                 score += 100; 
                 combo++; 
@@ -836,11 +1165,12 @@ window.onkeydown = (e) => {
 };
 
 window.onkeyup = (e) => {
+    if (document.activeElement.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
     const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
     let lane = -1;
 
-    if (useArrowKeys && arrowMap[k] !== undefined) {
+    if (arrowMap[k] !== undefined) {
         lane = arrowMap[k];
     } else {
         lane = keys.indexOf(k);
@@ -849,16 +1179,35 @@ window.onkeyup = (e) => {
     if (lane !== -1) keyPressedState[lane] = false;
 };
 
-document.getElementById('arrow-toggle').onclick = (e) => { 
-    useArrowKeys = !useArrowKeys; 
-    e.target.innerText = `CONTROL: ${useArrowKeys ? 'ARROWS' : 'LETTERS'}`; 
-};
-
+// UI Toggles
 document.getElementById('scroll-toggle').onclick = (e) => { isDownscroll = !isDownscroll; e.target.innerText = `DOWNSCROLL: ${isDownscroll ? 'ON' : 'OFF'}`; };
 document.getElementById('middle-toggle').onclick = (e) => { isMiddlescroll = !isMiddlescroll; e.target.innerText = `MIDDLESCROLL: ${isMiddlescroll ? 'ON' : 'OFF'}`; };
 document.getElementById('bot-toggle').onclick = (e) => { isBotplay = !isBotplay; e.target.innerText = `BOTPLAY: ${isBotplay ? 'ON' : 'OFF'}`; };
 document.getElementById('hitsound-toggle').onclick = (e) => { useHitSounds = !useHitSounds; e.target.innerText = `HIT SOUNDS: ${useHitSounds ? 'ON' : 'OFF'}`; };
+document.getElementById('ghost-toggle').onclick = (e) => { ghostTapping = !ghostTapping; e.target.innerText = `GHOST TAPPING: ${ghostTapping ? 'ON' : 'OFF'}`; };
+document.getElementById('fullscreen-toggle').onclick = (e) => { 
+    isFullscreen = !isFullscreen; 
+    e.target.innerText = `FULLSCREEN: ${isFullscreen ? 'ON' : 'OFF'}`; 
+    if (!isFullscreen && isPlaying) {
+        document.body.classList.remove('playing-active');
+    } else if (isFullscreen && isPlaying && !isPaused) {
+        document.body.classList.add('playing-active');
+    }
+};
 document.getElementById('speed-slider').oninput = (e) => { scrollSpeed = parseFloat(e.target.value); document.getElementById('speed-val').innerText = scrollSpeed; };
+document.getElementById('playspeed-slider').oninput = (e) => {
+    const newSpeed = parseFloat(e.target.value);
+    if (isPlaying && !isPaused) {
+        const currentSongTime = (audioCtx.currentTime - startTime) * 1000 * playbackSpeed;
+        playbackSpeed = newSpeed;
+        startTime = audioCtx.currentTime - (currentSongTime / 1000 / playbackSpeed);
+        if (instSource) instSource.playbackRate.setValueAtTime(playbackSpeed, audioCtx.currentTime);
+        if (vocSource) vocSource.playbackRate.setValueAtTime(playbackSpeed, audioCtx.currentTime);
+    } else {
+        playbackSpeed = newSpeed;
+    }
+    document.getElementById('playspeed-val').innerText = playbackSpeed.toFixed(2) + 'x';
+};
 
 startBtn.onclick = start;
 initAssets();
