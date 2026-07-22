@@ -168,8 +168,8 @@
 
     <span class="section-header">Preset Manager</span>
     <div class="input-group">
-        <label>Import Songpack (.zip)</label>
-        <input type="file" id="songpack-up" accept=".zip">
+        <label>Import Songpack (.wem)</label>
+        <input type="file" id="songpack-up" accept=".wem,.zip">
     </div>
     <div class="input-group">
         <label>Select Preset / Songpack Track</label>
@@ -181,8 +181,8 @@
 
     <span class="section-header">Manual Imports</span>
     <div class="input-group">
-        <label>Upload ZIP (single song)</label>
-        <input type="file" id="zip-up" accept=".zip">
+        <label>Upload Single Pack (.wem)</label>
+        <input type="file" id="zip-up" accept=".wem,.zip">
     </div>
     <div class="input-group">
         <label>Instrumental</label>
@@ -256,7 +256,7 @@
 
 <script>
 /**
- * FNF WEB ENGINE - WITH SONGPACK IMPORT
+ * FNF WEB ENGINE - WITH .WEM ARCHIVE IMPORT
  */
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -516,35 +516,45 @@ function drawNote(ctx, x, y, size, lane, style, isPlayer) {
     input.dispatchEvent(new Event('input'));
 });
 
-// Songpack Import Handler
+// Songpack WEM Import Handler
+// Robust .WEM / .ZIP Archive Structure Parser (Supports audio.wav)
 document.getElementById('songpack-up').onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    showToast("Reading Songpack ZIP...");
+    showToast("Parsing Archive...");
     try {
         const zip = await JSZip.loadAsync(file);
         const songsFound = {};
 
-        // Parse through files inside ZIP
+        // Iterate over all files inside the archive regardless of folder depth
         for (let path in zip.files) {
             const entry = zip.files[path];
             if (entry.dir) continue;
 
-            const parts = path.split('/');
-            // Get folder name if song is inside subfolder, else default group
-            const songFolder = parts.length > 1 ? parts[parts.length - 2] : "Pack Track";
+            const cleanPath = path.replace(/\\/g, '/');
+            const parts = cleanPath.split('/').filter(p => p.length > 0);
+            
+            // Determine song identity from parent folder or fallback to root
+            let songName = parts.length > 1 ? parts[parts.length - 2] : "Root Track";
             const fileName = parts[parts.length - 1].toLowerCase();
 
-            if (!songsFound[songFolder]) {
-                songsFound[songFolder] = { inst: null, voc: null, chart: null, name: songFolder };
+            if (!songsFound[songName]) {
+                songsFound[songName] = { inst: null, voc: null, chart: null, name: songName };
             }
 
-            if (fileName.includes('inst') || fileName.includes('instrumental')) {
-                songsFound[songFolder].inst = entry;
-            } else if (fileName.includes('voc') || fileName.includes('voices')) {
-                songsFound[songFolder].voc = entry;
-            } else if (fileName.endsWith('.json')) {
-                songsFound[songFolder].chart = entry;
+            // 1. Explicitly check for audio.wav or files starting with "audio" or "inst"
+            if (fileName === 'audio.wav' || fileName.startsWith('audio') || fileName.includes('inst') || fileName.includes('instrumental')) {
+                songsFound[songName].inst = entry;
+            } 
+            // 2. Check for vocal stems
+            else if (fileName.includes('voc') || fileName.includes('voices') || fileName.includes('vocal')) {
+                songsFound[songName].voc = entry;
+            } 
+            // 3. Match chart JSONs
+            else if (fileName.endsWith('.json')) {
+                if (!songsFound[songName].chart || fileName.includes(songName.toLowerCase())) {
+                    songsFound[songName].chart = entry;
+                }
             }
         }
 
@@ -553,27 +563,42 @@ document.getElementById('songpack-up').onchange = async (e) => {
 
         for (let songKey in songsFound) {
             const s = songsFound[songKey];
+            
+            // Fallback: If no audio track was matched by name, pick the first audio file in that folder
+            if (!s.inst) {
+                for (let path in zip.files) {
+                    const entry = zip.files[path];
+                    const fn = path.toLowerCase();
+                    if (!entry.dir && (fn.endsWith('.wav') || fn.endsWith('.ogg') || fn.endsWith('.mp3'))) {
+                        if (s.voc !== entry) {
+                            s.inst = entry;
+                            break;
+                        }
+                    }
+                }
+            }
+
             if (s.inst && s.chart) {
                 const uniqueId = "pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
                 importedPackSongs[uniqueId] = s;
 
                 const opt = document.createElement('option');
                 opt.value = uniqueId;
-                opt.innerText = `[PACK] ${s.name}`;
+                opt.innerText = `[WEM] ${s.name}`;
                 select.appendChild(opt);
                 addedCount++;
             }
         }
 
         if (addedCount > 0) {
-            showToast(`Loaded ${addedCount} Songs into Presets!`);
+            showToast(`Loaded ${addedCount} Song(s)!`);
         } else {
-            showToast("No valid song structures found");
+            showToast("No valid song structures found in archive");
         }
 
     } catch (err) {
         console.error(err);
-        showToast("Error processing Songpack ZIP");
+        showToast("Error processing archive structure");
     }
 };
 
@@ -607,7 +632,7 @@ document.getElementById('chart-up').onchange = (e) => {
 
 document.getElementById('zip-up').onchange = async (e) => {
     if (!e.target.files[0]) return;
-    showToast("Reading ZIP...");
+    showToast("Reading WEM/ZIP File...");
     try {
         const zip = await JSZip.loadAsync(e.target.files[0]);
         let i, v, c;
@@ -620,8 +645,8 @@ document.getElementById('zip-up').onchange = async (e) => {
         if (i) instBuf = await decodeAudio(await i.async("arraybuffer"));
         if (v) vocBuf = await decodeAudio(await v.async("arraybuffer"));
         if (c) parseChart(JSON.parse(await c.async("string")));
-        showToast("ZIP Assets Extracted");
-    } catch(err) { showToast("Error reading ZIP"); }
+        showToast("Assets Extracted");
+    } catch(err) { showToast("Error reading file"); }
 };
 
 // UI Handlers
@@ -652,9 +677,9 @@ document.getElementById('preset-select').onchange = async (e) => {
         parseChart(await fetch(p.chart).then(r => r.json()));
         showToast("Preset Ready");
     } 
-    // Imported pack songs
+    // Imported pack songs from .wem
     else if (importedPackSongs[val]) {
-        showToast("Loading Songpack Track...");
+        showToast("Loading WEM Track...");
         const p = importedPackSongs[val];
         instBuf = await decodeAudio(await p.inst.async("arraybuffer"));
         vocBuf = p.voc ? await decodeAudio(await p.voc.async("arraybuffer")) : null;
