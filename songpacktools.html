@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FNF Song Pack Suite (.wem)</title>
+  <!-- JSZip Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #121318;
+      --card-bg: #1e2029;
+      --accent: #7289da;
+      --accent-hover: #5b6eae;
+      --danger: #f04747;
+      --danger-hover: #d03737;
+      --text: #e1e3e8;
+      --subtext: #9fa4b2;
+      --border: #2f3342;
+      --success: #43b581;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      max-width: 760px;
+      width: 100%;
+      background: var(--card-bg);
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border);
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 1.6rem;
+      color: #fff;
+    }
+
+    p {
+      color: var(--subtext);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    /* Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--subtext);
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Form & UI Elements */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: #fff;
+      font-size: 0.95rem;
+      box-sizing: border-box;
+    }
+
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .drop-zone, .file-input-wrapper {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .drop-zone:hover, .file-input-wrapper:hover {
+      border-color: var(--accent);
+      background: rgba(114, 137, 218, 0.05);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-export {
+      background: var(--success);
+      margin-top: 20px;
+    }
+
+    .btn-export:hover:not(:disabled) {
+      background: #3ca374;
+    }
+
+    .song-list {
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    .song-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      gap: 15px;
+    }
+
+    .song-info { flex: 1; }
+    .song-title { font-weight: 600; color: #fff; }
+    .song-details { font-size: 0.8rem; color: var(--subtext); display: block; margin-top: 2px; }
+
+    .chart-select-wrapper {
+      min-width: 180px;
+    }
+
+    .chart-select-wrapper select {
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    .btn-remove {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-remove:hover { background: var(--danger-hover); }
+
+    .status-box {
+      margin-top: 24px;
+      background: var(--bg);
+      padding: 15px;
+      border-radius: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.85rem;
+      border: 1px solid var(--border);
+    }
+
+    .log-entry { margin-bottom: 4px; }
+    .log-success { color: var(--success); }
+    .log-info { color: var(--subtext); }
+    .log-error { color: var(--danger); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>FNF Songpack Tool Suite</h1>
+
+  <!-- Navigation Tabs -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab(event, 'converter')">ZIP Converter</button>
+    <button class="tab-btn" onclick="switchTab(event, 'codename')">Codename Engine ZIP</button>
+    <button class="tab-btn" onclick="switchTab(event, 'builder')">Pack Builder</button>
+  </div>
+
+  <!-- TAB 1: STANDARD ZIP CONVERTER -->
+  <div id="converter" class="tab-content active">
+    <p>Upload a standard <code>.zip</code> containing song folders. Audio will be merged into <code>audio.wav</code>, charts standardized to Psych 0.6.3, and exported as a <code>songpack.wem</code> file.</p>
+    
+    <div class="drop-zone" onclick="document.getElementById('zipFileInput').click()">
+      <span id="zipDropText">📁 Drop ZIP archive here or click to select</span>
+      <input type="file" id="zipFileInput" accept=".zip">
+    </div>
+
+    <button class="btn" id="convertBtn" disabled>Process ZIP and Download .wem</button>
+  </div>
+
+  <!-- TAB 2: CODENAME ENGINE ZIP -->
+  <div id="codename" class="tab-content">
+    <p>Upload a zipped Codename Engine <code>songs</code> folder structure. It reads <code>[song]/song/</code> for audio and <code>[song]/charts/</code> for difficulty JSONs, letting you pick which chart to use.</p>
+
+    <div class="drop-zone" onclick="document.getElementById('cnZipInput').click()">
+      <span id="cnDropText">📦 Drop Codename ZIP here or click to select</span>
+      <input type="file" id="cnZipInput" accept=".zip">
+    </div>
+
+    <div class="song-list" id="cnSongListArea" style="display: none;">
+      <h3>Found Songs & Difficulty Selection</h3>
+      <div id="cnSongContainer"></div>
+      <button class="btn btn-export" id="cnProcessBtn">Process Codename Pack and Export .wem</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: PACK BUILDER -->
+  <div id="builder" class="tab-content">
+    <p>Build a songpack manually by attaching songs, audio files, and charts one by one.</p>
+
+    <div class="form-group">
+      <label for="songName">Song / Folder Name</label>
+      <input type="text" id="songName" placeholder="e.g. Bopeebo">
+    </div>
+
+    <div class="form-group">
+      <label>Audio Files (MP3, OGG, WAV - Multi-selection allowed)</label>
+      <div class="file-input-wrapper" onclick="document.getElementById('audioFilesInput').click()">
+        <span id="audioFilesText">🎵 Select Audio File(s)</span>
+        <input type="file" id="audioFilesInput" accept=".mp3,.ogg,.wav" multiple>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Chart File (.json)</label>
+      <div class="file-input-wrapper" onclick="document.getElementById('chartFileInput').click()">
+        <span id="chartFileText">📄 Select Chart JSON File</span>
+        <input type="file" id="chartFileInput" accept=".json">
+      </div>
+    </div>
+
+    <button class="btn" id="addSongBtn">➕ Add Song to Pack</button>
+
+    <div class="song-list">
+      <h3>Queued Songs (<span id="songCount">0</span>)</h3>
+      <div id="songContainer">
+        <p style="text-align: center; color: var(--subtext); font-size: 0.85rem;">No songs added yet.</p>
+      </div>
+    </div>
+
+    <button class="btn btn-export" id="exportBuilderBtn" disabled>📦 Export songpack.wem</button>
+  </div>
+
+  <!-- Shared Status Box -->
+  <div class="status-box" id="statusBox">
+    <div class="log-entry log-info">Ready...</div>
+  </div>
+</div>
+
+<script>
+  let selectedZipFile = null;
+  let cnZipInstance = null;
+  let cnSongsData = {}; // Stores parsed structure for Codename tab
+  const manualSongQueue = [];
+
+  function switchTab(evt, tabId) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    evt.target.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+  }
+
+  function log(msg, type = 'info') {
+    const statusBox = document.getElementById('statusBox');
+    const entry = document.createElement('div');
+    entry.className = `log-entry log-${type}`;
+    entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    statusBox.appendChild(entry);
+    statusBox.scrollTop = statusBox.scrollHeight;
+  }
+
+  /* ==========================================
+     TAB 1: STANDARD ZIP CONVERTER
+     ========================================== */
+  const zipFileInput = document.getElementById('zipFileInput');
+  const zipDropText = document.getElementById('zipDropText');
+  const convertBtn = document.getElementById('convertBtn');
+
+  zipFileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+      selectedZipFile = e.target.files[0];
+      zipDropText.textContent = `Selected: ${selectedZipFile.name}`;
+      convertBtn.disabled = false;
+    }
+  });
+
+  convertBtn.addEventListener('click', async () => {
+    if (!selectedZipFile) return;
+    convertBtn.disabled = true;
+    log('Reading uploaded ZIP archive...');
+
+    try {
+      const zip = new JSZip();
+      const contents = await zip.loadAsync(selectedZipFile);
+      const songFolders = {};
+
+      contents.forEach((relativePath, zipEntry) => {
+        if (zipEntry.dir) return;
+        const parts = relativePath.split('/');
+        if (parts.length > 1 && parts[0].trim() !== '') {
+          const folderName = parts[0];
+          if (!songFolders[folderName]) songFolders[folderName] = [];
+          songFolders[folderName].push({ filename: parts[parts.length - 1], entry: zipEntry });
+        }
+      });
+
+      const folderNames = Object.keys(songFolders);
+      if (folderNames.length === 0) throw new Error('No root-level song folders found in ZIP.');
+
+      log(`Found ${folderNames.length} song folder(s): ${folderNames.join(', ')}`);
+
+      const outputZip = new JSZip();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      for (const folder of folderNames) {
+        log(`Processing "${folder}"...`);
+        const files = songFolders[folder];
+        const audioFiles = files.filter(f => /\.(mp3|ogg|wav)$/i.test(f.filename));
+        const jsonFiles = files.filter(f => f.filename.endsWith('.json'));
+
+        if (audioFiles.length > 0) {
+          const audioBuffers = [];
+          for (const aFile of audioFiles) {
+            const buffer = await aFile.entry.async('arraybuffer');
+            try {
+              const decoded = await audioCtx.decodeAudioData(buffer);
+              audioBuffers.push(decoded);
+            } catch (err) {
+              log(`Failed to decode "${aFile.filename}" in "${folder}"`, 'error');
+            }
+          }
+          if (audioBuffers.length > 0) {
+            const wavBlob = await mixAudioBuffersToWav(audioBuffers);
+            outputZip.folder(folder).file('audio.wav', wavBlob);
+          }
+        }
+
+        if (jsonFiles.length > 0) {
+          const chartText = await jsonFiles[0].entry.async('string');
+          try {
+            const parsed = JSON.parse(chartText);
+            const converted = convertToPsych063(parsed, folder);
+            outputZip.folder(folder).file(`${folder.toLowerCase()}.json`, JSON.stringify(converted, null, 2));
+            log(`Converted chart for "${folder}"`, 'success');
+          } catch (err) {
+            log(`Error parsing chart in "${folder}": ${err.message}`, 'error');
+          }
+        }
+      }
+
+      outputZip.file('songlist.txt', folderNames.join('\n'));
+      const wemBlob = await outputZip.generateAsync({ type: 'blob' });
+      downloadBlob(wemBlob, 'songpack.wem');
+      log('Conversion complete! Download started.', 'success');
+    } catch (err) {
+      log(`Conversion failed: ${err.message}`, 'error');
+    } finally {
+      convertBtn.disabled = false;
+    }
+  });
+
+
+  /* ==========================================
+     TAB 2: CODENAME ENGINE ZIP LOGIC
+     ========================================== */
+  const cnZipInput = document.getElementById('cnZipInput');
+  const cnDropText = document.getElementById('cnDropText');
+  const cnSongListArea = document.getElementById('cnSongListArea');
+  const cnSongContainer = document.getElementById('cnSongContainer');
+  const cnProcessBtn = document.getElementById('cnProcessBtn');
+
+  cnZipInput.addEventListener('change', async (e) => {
+    if (e.target.files.length === 0) return;
+    const file = e.target.files[0];
+    cnDropText.textContent = `Selected: ${file.name}`;
+    log('Scanning Codename Engine ZIP...');
+
+    try {
+      cnZipInstance = new JSZip();
+      const contents = await cnZipInstance.loadAsync(file);
+      cnSongsData = {};
+
+      contents.forEach((relativePath, zipEntry) => {
+        if (zipEntry.dir) return;
+
+        // Path can be: "songs/songName/charts/hard.json" or "songName/charts/hard.json"
+        let parts = relativePath.split('/');
+        if (parts[0].toLowerCase() === 'songs') {
+          parts.shift(); // normalize away "songs/" root folder
+        }
+
+        if (parts.length >= 3) {
+          const songName = parts[0];
+          const subDir = parts[1].toLowerCase();
+          const fileName = parts[parts.length - 1];
+
+          if (!cnSongsData[songName]) {
+            cnSongsData[songName] = { audioEntries: [], chartEntries: [] };
+          }
+
+          if (subDir === 'song' && /\.(mp3|ogg|wav)$/i.test(fileName)) {
+            cnSongsData[songName].audioEntries.push({ filename: fileName, entry: zipEntry });
+          } else if (subDir === 'charts' && fileName.endsWith('.json')) {
+            cnSongsData[songName].chartEntries.push({ filename: fileName, entry: zipEntry });
+          }
+        }
+      });
+
+      const songNames = Object.keys(cnSongsData);
+      if (songNames.length === 0) {
+        throw new Error('No song folders with /song/ or /charts/ subfolders found.');
+      }
+
+      log(`Found ${songNames.length} Codename song folder(s). Rendering difficulty selectors...`, 'success');
+      renderCodenameSelectors(songNames);
+    } catch (err) {
+      log(`Codename ZIP parsing error: ${err.message}`, 'error');
+    }
+  });
+
+  function renderCodenameSelectors(songNames) {
+    cnSongContainer.innerHTML = '';
+    cnSongListArea.style.display = 'block';
+
+    songNames.forEach((song) => {
+      const data = cnSongsData[song];
+      const item = document.createElement('div');
+      item.className = 'song-item';
+
+      let optionsHtml = '';
+      if (data.chartEntries.length === 0) {
+        optionsHtml = `<option value="">No charts found</option>`;
+      } else {
+        data.chartEntries.forEach((c, idx) => {
+          optionsHtml += `<option value="${idx}">${c.filename}</option>`;
+        });
+      }
+
+      item.innerHTML = `
+        <div class="song-info">
+          <span class="song-title">${song}</span>
+          <span class="song-details">Audio files: ${data.audioEntries.length} | Chart files: ${data.chartEntries.length}</span>
+        </div>
+        <div class="chart-select-wrapper">
+          <select id="cnSelect_${song}">
+            ${optionsHtml}
+          </select>
+        </div>
+      `;
+      cnSongContainer.appendChild(item);
+    });
+  }
+
+  cnProcessBtn.addEventListener('click', async () => {
+    const songNames = Object.keys(cnSongsData);
+    if (songNames.length === 0) return;
+
+    cnProcessBtn.disabled = true;
+    log('Processing Codename Engine songpack...');
+
+    try {
+      const outputZip = new JSZip();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      for (const song of songNames) {
+        log(`Processing Codename song "${song}"...`);
+        const data = cnSongsData[song];
+
+        // 1. Process Audio from [song]/song/
+        if (data.audioEntries.length > 0) {
+          const audioBuffers = [];
+          for (const aEntry of data.audioEntries) {
+            const buffer = await aEntry.entry.async('arraybuffer');
+            try {
+              const decoded = await audioCtx.decodeAudioData(buffer);
+              audioBuffers.push(decoded);
+            } catch (err) {
+              log(`Failed to decode audio in "${song}"`, 'error');
+            }
+          }
+          if (audioBuffers.length > 0) {
+            const wavBlob = await mixAudioBuffersToWav(audioBuffers);
+            outputZip.folder(song).file('audio.wav', wavBlob);
+          }
+        }
+
+        // 2. Process Selected Chart from dropdown
+        const selectElem = document.getElementById(`cnSelect_${song}`);
+        const selectedIdx = selectElem ? parseInt(selectElem.value, 10) : 0;
+
+        if (!isNaN(selectedIdx) && data.chartEntries[selectedIdx]) {
+          const chartEntry = data.chartEntries[selectedIdx];
+          const chartText = await chartEntry.entry.async('string');
+          try {
+            const parsed = JSON.parse(chartText);
+            const converted = convertToPsych063(parsed, song);
+            outputZip.folder(song).file(`${song.toLowerCase()}.json`, JSON.stringify(converted, null, 2));
+            log(`Converted chart "${chartEntry.filename}" for "${song}"`, 'success');
+          } catch (err) {
+            log(`Error converting chart for "${song}": ${err.message}`, 'error');
+          }
+        } else {
+          log(`Warning: No chart selected for "${song}"`, 'error');
+        }
+      }
+
+      outputZip.file('songlist.txt', songNames.join('\n'));
+      const wemBlob = await outputZip.generateAsync({ type: 'blob' });
+      downloadBlob(wemBlob, 'songpack.wem');
+      log('Codename pack conversion complete! Download started.', 'success');
+    } catch (err) {
+      log(`Codename processing failed: ${err.message}`, 'error');
+    } finally {
+      cnProcessBtn.disabled = false;
+    }
+  });
+
+
+  /* ==========================================
+     TAB 3: PACK BUILDER LOGIC
+     ========================================== */
+  const songNameInput = document.getElementById('songName');
+  const audioFilesInput = document.getElementById('audioFilesInput');
+  const audioFilesText = document.getElementById('audioFilesText');
+  const chartFileInput = document.getElementById('chartFileInput');
+  const chartFileText = document.getElementById('chartFileText');
+  const addSongBtn = document.getElementById('addSongBtn');
+  const songContainer = document.getElementById('songContainer');
+  const songCount = document.getElementById('songCount');
+  const exportBuilderBtn = document.getElementById('exportBuilderBtn');
+
+  audioFilesInput.addEventListener('change', () => {
+    const count = audioFilesInput.files.length;
+    audioFilesText.textContent = count > 0 ? `Selected ${count} audio file(s)` : '🎵 Select Audio File(s)';
+  });
+
+  chartFileInput.addEventListener('change', () => {
+    const file = chartFileInput.files[0];
+    chartFileText.textContent = file ? `Selected: ${file.name}` : '📄 Select Chart JSON File';
+  });
+
+  addSongBtn.addEventListener('click', () => {
+    const name = songNameInput.value.trim();
+    const audioFiles = Array.from(audioFilesInput.files);
+    const chartFile = chartFileInput.files[0];
+
+    if (!name || audioFiles.length === 0 || !chartFile) {
+      alert('Please fill out all fields (song name, audio file(s), and chart JSON).');
+      return;
+    }
+
+    manualSongQueue.push({ id: Date.now(), name, audioFiles, chartFile });
+    log(`Added "${name}" to build list.`, 'success');
+
+    songNameInput.value = '';
+    audioFilesInput.value = '';
+    chartFileInput.value = '';
+    audioFilesText.textContent = '🎵 Select Audio File(s)';
+    chartFileText.textContent = '📄 Select Chart JSON File';
+
+    renderSongList();
+  });
+
+  function renderSongList() {
+    songCount.textContent = manualSongQueue.length;
+    exportBuilderBtn.disabled = manualSongQueue.length === 0;
+
+    if (manualSongQueue.length === 0) {
+      songContainer.innerHTML = `<p style="text-align: center; color: var(--subtext); font-size: 0.85rem;">No songs added yet.</p>`;
+      return;
+    }
+
+    songContainer.innerHTML = '';
+    manualSongQueue.forEach((song) => {
+      const item = document.createElement('div');
+      item.className = 'song-item';
+      item.innerHTML = `
+        <div>
+          <span class="song-title">${song.name}</span>
+          <span class="song-details">Audio: ${song.audioFiles.length} file(s) | Chart: ${song.chartFile.name}</span>
+        </div>
+        <button class="btn-remove" onclick="removeSong(${song.id})">Remove</button>
+      `;
+      songContainer.appendChild(item);
+    });
+  }
+
+  window.removeSong = function(id) {
+    const idx = manualSongQueue.findIndex(s => s.id === id);
+    if (idx !== -1) {
+      const removed = manualSongQueue.splice(idx, 1)[0];
+      log(`Removed "${removed.name}" from build list.`, 'info');
+      renderSongList();
+    }
+  };
+
+  exportBuilderBtn.addEventListener('click', async () => {
+    if (manualSongQueue.length === 0) return;
+    exportBuilderBtn.disabled = true;
+    addSongBtn.disabled = true;
+    log('Building songpack from queue...');
+
+    try {
+      const zip = new JSZip();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const folderNames = [];
+
+      for (const song of manualSongQueue) {
+        log(`Processing "${song.name}"...`);
+        folderNames.push(song.name);
+
+        const audioBuffers = [];
+        for (const file of song.audioFiles) {
+          const buffer = await file.arrayBuffer();
+          try {
+            const decoded = await audioCtx.decodeAudioData(buffer);
+            audioBuffers.push(decoded);
+          } catch (err) {
+            log(`Failed to decode audio in "${song.name}"`, 'error');
+          }
+        }
+        if (audioBuffers.length > 0) {
+          const wavBlob = await mixAudioBuffersToWav(audioBuffers);
+          zip.folder(song.name).file('audio.wav', wavBlob);
+        }
+
+        const chartText = await song.chartFile.text();
+        try {
+          const parsed = JSON.parse(chartText);
+          const converted = convertToPsych063(parsed, song.name);
+          zip.folder(song.name).file(`${song.name.toLowerCase()}.json`, JSON.stringify(converted, null, 2));
+          log(`Converted chart for "${song.name}"`, 'success');
+        } catch (err) {
+          log(`Error processing chart in "${song.name}": ${err.message}`, 'error');
+        }
+      }
+
+      zip.file('songlist.txt', folderNames.join('\n'));
+      const wemBlob = await zip.generateAsync({ type: 'blob' });
+      downloadBlob(wemBlob, 'songpack.wem');
+      log('Build complete! Download started.', 'success');
+    } catch (err) {
+      log(`Build failed: ${err.message}`, 'error');
+    } finally {
+      exportBuilderBtn.disabled = false;
+      addSongBtn.disabled = false;
+    }
+  });
+
+
+  /* ==========================================
+     SHARED AUDIO & CHART UTILITIES
+     ========================================== */
+  async function mixAudioBuffersToWav(buffers) {
+    let maxDuration = 0;
+    let sampleRate = 44100;
+
+    buffers.forEach(b => {
+      if (b.duration > maxDuration) maxDuration = b.duration;
+      if (b.sampleRate) sampleRate = b.sampleRate;
+    });
+
+    const offlineCtx = new OfflineAudioContext(2, Math.ceil(sampleRate * maxDuration), sampleRate);
+    buffers.forEach(buffer => {
+      const source = offlineCtx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(offlineCtx.destination);
+      source.start(0);
+    });
+
+    const renderedBuffer = await offlineCtx.startRendering();
+    return audioBufferToWavBlob(renderedBuffer);
+  }
+
+  function audioBufferToWavBlob(buffer) {
+    const numOfChan = buffer.numberOfChannels;
+    const length = buffer.length * numOfChan * 2 + 44;
+    const out = new DataView(new ArrayBuffer(length));
+    let channels = [], sample, offset = 0, pos = 0;
+
+    function setUint16(data) { out.setUint16(pos, data, true); pos += 2; }
+    function setUint32(data) { out.setUint32(pos, data, true); pos += 4; }
+
+    setUint32(0x46464952); setUint32(length - 8); setUint32(0x45564157);
+    setUint32(0x20746d66); setUint32(16); setUint16(1); setUint16(numOfChan);
+    setUint32(buffer.sampleRate); setUint32(buffer.sampleRate * 2 * numOfChan);
+    setUint16(numOfChan * 2); setUint16(16); setUint32(0x61746164); setUint32(length - pos - 4);
+
+    for (let i = 0; i < buffer.numberOfChannels; i++) channels.push(buffer.getChannelData(i));
+
+    while (offset < buffer.length) {
+      for (let i = 0; i < numOfChan; i++) {
+        sample = Math.max(-1, Math.min(1, channels[i][offset]));
+        sample = (0.5 + sample < 0 ? sample * 32768 : sample * 32767) | 0;
+        out.setInt16(pos, sample, true);
+        pos += 2;
+      }
+      offset++;
+    }
+    return new Blob([out], { type: 'audio/wav' });
+  }
+
+  function exportChart(songData) {
+        // 1. Group notes into 16-step sections
+        const stepMs = (60 / songData.bpm / 4) * 1000;
+        const sectionMs = stepMs * 16;
+        
+        // Find highest timestamp to calculate total sections needed
+        let maxTime = 0;
+        songData.notes.forEach(n => {
+            if (n.time > maxTime) maxTime = n.time;
+        });
+        
+        const totalSections = Math.max(1, Math.ceil(maxTime / sectionMs));
+        const sections = [];
+
+        for (let i = 0; i < totalSections; i++) {
+            sections.push({
+                lengthInSteps: 16,
+                mustHitSection: false, // Default: false = opponent focus, true = player focus
+                sectionNotes: []
+            });
+        }
+
+        // 2. Map notes into their respective sections
+        songData.notes.forEach(note => {
+            const sectionIndex = Math.floor(note.time / sectionMs);
+            if (sections[sectionIndex]) {
+                sections[sectionIndex].sectionNotes.push([
+                    note.time,
+                    note.lane,       // 0-3 for Opponent, 4-7 for Player (or inverse based on mustHitSection)
+                    note.sustain || 0
+                ]);
+            }
+        });
+
+        // 3. Construct the target FNF structure
+        const fnfChart = {
+            song: {
+                song: songData.title || "Untitled",
+                bpm: songData.bpm || 150,
+                needsVoices: songData.needsVoices ?? true,
+                player1: songData.player1 || "bf",
+                player2: songData.player2 || "dad",
+                gfVersion: songData.gfVersion || "gf",
+                stage: songData.stage || "stage",
+                speed: songData.speed || 2.0,
+                validScore: true,
+                player3: null,
+                events: [],
+                notes: sections
+            }
+        };
+
+        return JSON.stringify(fnfChart, null, "\t");
+    }
+
+  function downloadBlob(blob, filename) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+  }
+</script>
+
+</body>
+</html>
