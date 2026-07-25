@@ -221,11 +221,15 @@
         <input type="range" id="vol-hit" min="0" max="1" step="0.01" value="0.35">
     </div>
 
-    <span class="section-header">Audio Calibration</span>
+    <span class="section-header">Calibration</span>
     <div class="input-group">
         <label>Song Offset: <span id="offset-val">0 ms</span></label>
         <input type="range" id="offset-slider" min="-500" max="500" step="1" value="0">
-        <button id="calib-open-btn" class="menu-btn" style="margin-top: 5px;">CALIBRATE OFFSET</button>
+        
+        <label style="margin-top: 6px;">Video Offset: <span id="video-offset-val">0 ms</span></label>
+        <input type="range" id="video-offset-slider" min="-500" max="500" step="1" value="0">
+        
+        <button id="calib-open-btn" class="menu-btn" style="margin-top: 5px;">CALIBRATE SONG OFFSET</button>
     </div>
 
     <span class="section-header">Background Media</span>
@@ -346,7 +350,7 @@
             <button id="calib-tap-btn" class="menu-btn" style="padding: 15px; font-size: 16px; font-weight: bold; background: #222;">TAP TO THE BEAT</button>
             
             <div style="width: 100%;">
-                <label>Current Offset: <span id="calib-offset-val">0 ms</span></label>
+                <label>Current Song Offset: <span id="calib-offset-val">0 ms</span></label>
                 <input type="range" id="calib-slider" min="-500" max="500" step="1" value="0">
             </div>
 
@@ -406,7 +410,8 @@ const ARROW_PNG_URL = "https://codehs.com/uploads/18203ab3287b8e13f9dbfa755b5369
 
 let instBuf, vocBuf, hitSoundBuf, instSource, vocSource;
 let isPlaying = false, isPaused = false, startTime = 0, pausedAt = 0, songTime = 0;
-let songOffset = 0; // Milliseconds offset adjustment
+let songOffset = 0; // Milliseconds audio offset adjustment
+let videoOffset = 0; // Milliseconds video offset adjustment
 
 let pauseSelectedIndex = 0;
 let notes = [], activeNotes = [];
@@ -535,6 +540,16 @@ function updateOffsetUI(val) {
 
 document.getElementById('offset-slider').oninput = (e) => updateOffsetUI(e.target.value);
 document.getElementById('calib-slider').oninput = (e) => updateOffsetUI(e.target.value);
+
+// Video Offset Control Handler
+document.getElementById('video-offset-slider').oninput = (e) => {
+    videoOffset = parseInt(e.target.value, 10);
+    document.getElementById('video-offset-val').innerText = videoOffset + ' ms';
+    if (isPlaying && currentBgType === 'video' && !isPaused) {
+        const targetVideoTime = Math.max(0, (songTime + videoOffset) / 1000);
+        bgVideo.currentTime = targetVideoTime;
+    }
+};
 
 // Interactive Offset Metronome Calibrator
 let calibInterval = null;
@@ -1026,7 +1041,7 @@ async function start() {
     instSource.start(0); if (vocSource) vocSource.start(0);
 
     if (currentBgType === 'video') {
-        bgVideo.currentTime = 0;
+        bgVideo.currentTime = Math.max(0, videoOffset / 1000);
         bgVideo.playbackRate = playbackSpeed;
         bgVideo.play().catch(e => console.warn("Video autoplay blocked", e));
     }
@@ -1088,7 +1103,7 @@ function resumeGame() {
     instSource.start(0, pausedAt);
     if (vocSource) vocSource.start(0, pausedAt);
     if (currentBgType === 'video') {
-        bgVideo.currentTime = pausedAt;
+        bgVideo.currentTime = Math.max(0, pausedAt + (videoOffset / 1000));
         bgVideo.playbackRate = playbackSpeed;
         bgVideo.play().catch(e => {});
     }
@@ -1133,6 +1148,11 @@ function loop() {
     if (currentBgType === 'image' && bgImage.complete && bgImage.naturalWidth !== 0) {
         ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
     } else if (currentBgType === 'video' && bgVideo.readyState >= 2) {
+        // Sync video position if drifting noticeably (>150ms)
+        const targetVideoTime = Math.max(0, (songTime + videoOffset) / 1000);
+        if (Math.abs(bgVideo.currentTime - targetVideoTime) > 0.15) {
+            bgVideo.currentTime = targetVideoTime;
+        }
         ctx.drawImage(bgVideo, 0, 0, canvas.width, canvas.height);
     }
 
