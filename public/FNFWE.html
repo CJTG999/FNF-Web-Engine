@@ -176,9 +176,32 @@
         body.playing-active #sidebar {
             display: none !important;
         }
+
+        /* Calibration Modal */
+        #calib-modal {
+            background: rgba(17, 17, 17, 0.95);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        /* Hidden Background Media Elements */
+        #bg-video, #bg-image {
+            display: none;
+        }
     </style>
 </head>
 <body>
+
+<!-- Hidden media elements used for canvas rendering -->
+<video id="bg-video" playsinline loop crossorigin="anonymous"></video>
+<img id="bg-image" crossorigin="anonymous" />
 
 <div id="sidebar">
     <h2 style="color: var(--accent); margin: 0 0 20px 0;">FNF WEB ENGINE</h2>
@@ -196,6 +219,24 @@
         
         <label>Hit Sounds <span id="vol-hit-val">35%</span></label>
         <input type="range" id="vol-hit" min="0" max="1" step="0.05" value="0.35">
+    </div>
+
+    <span class="section-header">Audio Calibration</span>
+    <div class="input-group">
+        <label>Song Offset: <span id="offset-val">0 ms</span></label>
+        <input type="range" id="offset-slider" min="-500" max="500" step="1" value="0">
+        <button id="calib-open-btn" class="menu-btn" style="margin-top: 5px;">CALIBRATE OFFSET</button>
+    </div>
+
+    <span class="section-header">Background Media</span>
+    <div class="input-group">
+        <label>Background Image / Video</label>
+        <input type="file" id="bg-file-up" accept="image/*,video/*">
+        <div style="display: flex; align-items: center; gap: 8px; margin-top: 5px;">
+            <input type="checkbox" id="bg-video-controls" style="width: auto; cursor: pointer;">
+            <label for="bg-video-controls" style="cursor: pointer; color: #ccc;">Show Video Controls</label>
+        </div>
+        <button id="bg-clear-btn" class="menu-btn" style="margin-top: 5px;">CLEAR BACKGROUND</button>
     </div>
 
     <span class="section-header">Preset Manager</span>
@@ -293,6 +334,26 @@
             <button class="pause-btn" id="pause-btn-end" data-action="end">END</button>
         </div>
     </div>
+
+    <!-- Offset Calibration Modal Screen -->
+    <div id="calib-screen" class="overlay hidden">
+        <div id="calib-modal">
+            <h3 style="margin: 0; color: var(--accent);">OFFSET CALIBRATION</h3>
+            <p style="font-size: 12px; color: #aaa; margin: 0;">Click spacebar or tap the button in rhythm with the metronome ticks to adjust your latency offset automatically.</p>
+            
+            <div style="font-size: 28px; font-weight: bold; color: var(--secondary);" id="calib-bpm-text">120 BPM</div>
+            
+            <button id="calib-tap-btn" class="menu-btn" style="padding: 15px; font-size: 16px; font-weight: bold; background: #222;">TAP TO THE BEAT</button>
+            
+            <div style="width: 100%;">
+                <label>Current Offset: <span id="calib-offset-val">0 ms</span></label>
+                <input type="range" id="calib-slider" min="-500" max="500" step="1" value="0">
+            </div>
+
+            <button id="calib-close-btn" class="menu-btn" style="background: var(--accent); color: #000; font-weight: bold;">DONE & SAVE</button>
+        </div>
+    </div>
+
     <canvas id="game"></canvas>
 </div>
 
@@ -304,11 +365,16 @@ const ctx = canvas.getContext('2d');
 const startBtn = document.getElementById('start-btn');
 const startScreen = document.getElementById('start-screen');
 const pauseScreen = document.getElementById('pause-screen');
+const calibScreen = document.getElementById('calib-screen');
 const pauseBtns = [
     document.getElementById('pause-btn-resume'),
     document.getElementById('pause-btn-restart'),
     document.getElementById('pause-btn-end')
 ];
+
+const bgVideo = document.getElementById('bg-video');
+const bgImage = document.getElementById('bg-image');
+let currentBgType = null; // 'image', 'video', or null
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
@@ -340,10 +406,11 @@ const ARROW_PNG_URL = "https://codehs.com/uploads/18203ab3287b8e13f9dbfa755b5369
 
 let instBuf, vocBuf, hitSoundBuf, instSource, vocSource;
 let isPlaying = false, isPaused = false, startTime = 0, pausedAt = 0, songTime = 0;
+let songOffset = 0; // Milliseconds offset adjustment
+
 let pauseSelectedIndex = 0;
 let notes = [], activeNotes = [];
 let scrollSpeed = 1.6, playbackSpeed = 1.0, isDownscroll = true, isBotplay = false, useHitSounds = true, ghostTapping = true, isMiddlescroll = false, isFullscreen = true;
-
 
 let health = 0.5, score = 0, combo = 0, totalMisses = 0;
 let noteStyle = 'arrows';
@@ -410,6 +477,109 @@ async function initAssets() {
     } catch(e) { console.error(e); }
 }
 
+// Background Asset Management
+function setBackgroundMedia(fileOrUrl, type) {
+    if (!fileOrUrl) {
+        currentBgType = null;
+        bgVideo.pause();
+        bgVideo.src = "";
+        bgImage.src = "";
+        return;
+    }
+
+    const src = (typeof fileOrUrl === 'string') ? fileOrUrl : URL.createObjectURL(fileOrUrl);
+
+    if (type === 'video') {
+        currentBgType = 'video';
+        bgImage.src = "";
+        bgVideo.src = src;
+        bgVideo.load();
+    } else if (type === 'image') {
+        currentBgType = 'image';
+        bgVideo.pause();
+        bgVideo.src = "";
+        bgImage.src = src;
+    }
+}
+
+document.getElementById('bg-file-up').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.type.startsWith('video/')) {
+        setBackgroundMedia(file, 'video');
+        showToast("Background Video Loaded");
+    } else if (file.type.startsWith('image/')) {
+        setBackgroundMedia(file, 'image');
+        showToast("Background Image Loaded");
+    }
+};
+
+document.getElementById('bg-video-controls').onchange = (e) => {
+    bgVideo.controls = e.target.checked;
+};
+
+document.getElementById('bg-clear-btn').onclick = () => {
+    setBackgroundMedia(null, null);
+    document.getElementById('bg-file-up').value = "";
+    showToast("Background Cleared");
+};
+
+// Offset Control Handlers
+function updateOffsetUI(val) {
+    songOffset = parseInt(val, 10);
+    document.getElementById('offset-slider').value = songOffset;
+    document.getElementById('calib-slider').value = songOffset;
+    document.getElementById('offset-val').innerText = songOffset + ' ms';
+    document.getElementById('calib-offset-val').innerText = songOffset + ' ms';
+}
+
+document.getElementById('offset-slider').oninput = (e) => updateOffsetUI(e.target.value);
+document.getElementById('calib-slider').oninput = (e) => updateOffsetUI(e.target.value);
+
+// Interactive Offset Metronome Calibrator
+let calibInterval = null;
+let lastBeatTime = 0;
+let calibTaps = [];
+
+function startCalibrationMetronome() {
+    calibScreen.classList.remove('hidden');
+    calibTaps = [];
+    const bpm = 120;
+    const intervalMs = (60 / bpm) * 1000;
+
+    calibInterval = setInterval(() => {
+        lastBeatTime = performance.now();
+        playHitSound();
+    }, intervalMs);
+}
+
+function stopCalibrationMetronome() {
+    if (calibInterval) clearInterval(calibInterval);
+    calibInterval = null;
+    calibScreen.classList.add('hidden');
+}
+
+document.getElementById('calib-open-btn').onclick = () => startCalibrationMetronome();
+document.getElementById('calib-close-btn').onclick = () => stopCalibrationMetronome();
+
+document.getElementById('calib-tap-btn').onclick = () => recordCalibTap();
+
+function recordCalibTap() {
+    if (!calibInterval) return;
+    const now = performance.now();
+    const diff = now - lastBeatTime; 
+    // Difference relative to nearest beat
+    const bpm = 120;
+    const intervalMs = (60 / bpm) * 1000;
+    let offsetDiff = diff > intervalMs / 2 ? diff - intervalMs : diff;
+    
+    calibTaps.push(offsetDiff);
+    if (calibTaps.length > 8) calibTaps.shift();
+
+    const avgOffset = Math.round(calibTaps.reduce((a, b) => a + b, 0) / calibTaps.length);
+    updateOffsetUI(avgOffset);
+}
+
 // Reusable function to parse a songpack archive (.wem / .zip)
 async function loadSongpackArchive(fileData, packName = "songpack.wem") {
     try {
@@ -428,7 +598,7 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem") {
             const fileName = parts[parts.length - 1].toLowerCase();
 
             if (!songsFound[songName]) {
-                songsFound[songName] = { inst: null, voc: null, chart: null, name: songName };
+                songsFound[songName] = { inst: null, voc: null, chart: null, bgMedia: null, bgType: null, name: songName };
             }
 
             if (fileName === 'audio.wav' || fileName.startsWith('audio') || fileName.includes('inst') || fileName.includes('instrumental')) {
@@ -439,6 +609,12 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem") {
                 if (!songsFound[songName].chart || fileName.includes(songName.toLowerCase())) {
                     songsFound[songName].chart = entry;
                 }
+            } else if (fileName.endsWith('.mp4') || fileName.endsWith('.webm')) {
+                songsFound[songName].bgMedia = entry;
+                songsFound[songName].bgType = 'video';
+            } else if (fileName.endsWith('.png') || fileName.endsWith('.jpg') || fileName.endsWith('.jpeg') || fileName.endsWith('.webp') || fileName.endsWith('.gif')) {
+                songsFound[songName].bgMedia = entry;
+                songsFound[songName].bgType = 'image';
             }
         }
 
@@ -487,7 +663,6 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem") {
 async function autoLoadSongpacks() {
     let filesToFetch = [];
 
-    // Attempt 1: Fetch index.json or manifest.json if present (e.g. ["pack1.wem", "pack2.wem"])
     try {
         const res = await fetch('./songpacks/index.json');
         if (res.ok) {
@@ -496,7 +671,6 @@ async function autoLoadSongpacks() {
         }
     } catch (e) {}
 
-    // Attempt 2: Fetch directory index from static server to parse .wem / .zip file links
     if (filesToFetch.length === 0) {
         try {
             const res = await fetch('./songpacks/');
@@ -517,7 +691,6 @@ async function autoLoadSongpacks() {
         } catch (e) {}
     }
 
-    // Process all discovered songpack files
     for (const fileName of filesToFetch) {
         try {
             const fileRes = await fetch(`./songpacks/${fileName}`);
@@ -763,16 +936,22 @@ document.getElementById('zip-up').onchange = async (e) => {
     showToast("Reading File...");
     try {
         const zip = await JSZip.loadAsync(e.target.files[0]);
-        let i, v, c;
+        let i, v, c, bg, bgT;
         for (let name in zip.files) {
             const l = name.toLowerCase();
             if (l === 'audio.wav' || l.includes('audio') || l.includes('inst')) i = zip.files[name];
             else if (l.includes('voc') || l.includes('vocal')) v = zip.files[name];
             else if (l.endsWith('.json')) c = zip.files[name];
+            else if (l.endsWith('.mp4') || l.endsWith('.webm')) { bg = zip.files[name]; bgT = 'video'; }
+            else if (l.endsWith('.png') || l.endsWith('.jpg') || l.endsWith('.jpeg') || l.endsWith('.webp')) { bg = zip.files[name]; bgT = 'image'; }
         }
         if (i) instBuf = await decodeAudio(await i.async("arraybuffer"));
         if (v) vocBuf = await decodeAudio(await v.async("arraybuffer"));
         if (c) parseChart(JSON.parse(await c.async("string")));
+        if (bg) {
+            const blob = new Blob([await bg.async("arraybuffer")]);
+            setBackgroundMedia(blob, bgT);
+        }
         showToast("Assets Extracted");
     } catch(err) { showToast("Error reading file"); }
 };
@@ -818,6 +997,12 @@ document.getElementById('preset-select').onchange = async (e) => {
         instBuf = await decodeAudio(await p.inst.async("arraybuffer"));
         vocBuf = p.voc ? await decodeAudio(await p.voc.async("arraybuffer")) : null;
         parseChart(JSON.parse(await p.chart.async("string")));
+        
+        if (p.bgMedia) {
+            const blob = new Blob([await p.bgMedia.async("arraybuffer")]);
+            setBackgroundMedia(blob, p.bgType);
+        }
+
         showToast("Track Ready");
     }
 };
@@ -839,6 +1024,13 @@ async function start() {
 
     startTime = audioCtx.currentTime;
     instSource.start(0); if (vocSource) vocSource.start(0);
+
+    if (currentBgType === 'video') {
+        bgVideo.currentTime = 0;
+        bgVideo.playbackRate = playbackSpeed;
+        bgVideo.play().catch(e => console.warn("Video autoplay blocked", e));
+    }
+
     if (isFullscreen) {
         document.body.classList.add('playing-active');
     }
@@ -852,6 +1044,7 @@ function stop() {
     isPaused = false;
     document.body.classList.remove('playing-active');
     try { if(instSource) instSource.stop(); if(vocSource) vocSource.stop(); } catch(e){}
+    if (currentBgType === 'video') bgVideo.pause();
     pauseScreen.classList.add('hidden');
     startScreen.classList.remove('hidden');
 }
@@ -873,6 +1066,7 @@ function pauseGame() {
     pausedAt = (audioCtx.currentTime - startTime) * playbackSpeed;
     try { if (instSource) instSource.stop(); } catch(e) {}
     try { if (vocSource) vocSource.stop(); } catch(e) {}
+    if (currentBgType === 'video') bgVideo.pause();
     pauseSelectedIndex = 0;
     updatePauseMenuUI();
     pauseScreen.classList.remove('hidden');
@@ -893,6 +1087,11 @@ function resumeGame() {
     startTime = audioCtx.currentTime - (pausedAt / playbackSpeed);
     instSource.start(0, pausedAt);
     if (vocSource) vocSource.start(0, pausedAt);
+    if (currentBgType === 'video') {
+        bgVideo.currentTime = pausedAt;
+        bgVideo.playbackRate = playbackSpeed;
+        bgVideo.play().catch(e => {});
+    }
     isPaused = false;
     document.body.classList.add('playing-active');
     pauseScreen.classList.add('hidden');
@@ -922,8 +1121,20 @@ pauseBtns.forEach((btn, idx) => {
 
 function loop() {
     if (!isPlaying || isPaused) return;
-    songTime = (audioCtx.currentTime - startTime) * 1000 * playbackSpeed;
-    ctx.fillStyle = '#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    
+    // Calculates song time factoring in Song Offset
+    const rawTime = (audioCtx.currentTime - startTime) * 1000 * playbackSpeed;
+    songTime = rawTime - songOffset;
+
+    ctx.fillStyle = '#000'; 
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Render Background Image or Video if present
+    if (currentBgType === 'image' && bgImage.complete && bgImage.naturalWidth !== 0) {
+        ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+    } else if (currentBgType === 'video' && bgVideo.readyState >= 2) {
+        ctx.drawImage(bgVideo, 0, 0, canvas.width, canvas.height);
+    }
 
     const sY = isDownscroll ? 600 : 100;
     const playerX = isMiddlescroll ? 465 : 740;
@@ -1119,6 +1330,10 @@ window.onkeydown = (e) => {
 
     if (k === ' ') { 
         e.preventDefault(); 
+        if (calibInterval) {
+            recordCalibTap();
+            return;
+        }
         if (isPlaying) {
             stop(); 
         } else if (!startBtn.disabled) {
@@ -1203,6 +1418,7 @@ document.getElementById('playspeed-slider').oninput = (e) => {
         startTime = audioCtx.currentTime - (currentSongTime / 1000 / playbackSpeed);
         if (instSource) instSource.playbackRate.setValueAtTime(playbackSpeed, audioCtx.currentTime);
         if (vocSource) vocSource.playbackRate.setValueAtTime(playbackSpeed, audioCtx.currentTime);
+        if (currentBgType === 'video') bgVideo.playbackRate = playbackSpeed;
     } else {
         playbackSpeed = newSpeed;
     }
