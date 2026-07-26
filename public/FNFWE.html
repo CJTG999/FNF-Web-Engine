@@ -191,6 +191,22 @@
             text-align: center;
         }
 
+        /* Loading Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #222;
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
         /* Hidden Background Media Elements */
         #bg-video, #bg-image {
             display: none;
@@ -254,6 +270,7 @@
             <option value="">-- Choose a Song --</option>
             <option value="guns">Guns (Week 7)</option>
         </select>
+        <button id="delete-preset-btn" class="menu-btn" style="margin-top: 5px; background: #2a1111; border-color: var(--error); color: #ff8888;">DELETE SELECTED SONGPACK</button>
     </div>
 
     <span class="section-header">Manual Imports</span>
@@ -326,6 +343,13 @@
 </div>
 
 <div id="main-stage">
+    <!-- Initial Loading Screen Overlay -->
+    <div id="loading-screen" class="overlay" style="z-index: 200;">
+        <div class="spinner"></div>
+        <div style="color: var(--accent); font-size: 22px; font-weight: 900; letter-spacing: 1px; margin-bottom: 8px;">LOADING ASSETS...</div>
+        <div id="loading-status" style="color: #888; font-family: monospace; font-size: 13px;">Initializing engine...</div>
+    </div>
+
     <div id="start-screen" class="overlay">
         <button id="start-btn" class="btn-start" disabled>AWAITING ASSETS</button>
         <p style="color: #888; margin-top: 15px; font-family: monospace;">[ENTER or SPACE] Start • [ENTER] Pause • [R] Restart • [DFJK or ARROWS] Play</p>
@@ -370,6 +394,9 @@ const startBtn = document.getElementById('start-btn');
 const startScreen = document.getElementById('start-screen');
 const pauseScreen = document.getElementById('pause-screen');
 const calibScreen = document.getElementById('calib-screen');
+const loadingScreen = document.getElementById('loading-screen');
+const loadingStatus = document.getElementById('loading-status');
+
 const pauseBtns = [
     document.getElementById('pause-btn-resume'),
     document.getElementById('pause-btn-restart'),
@@ -460,8 +487,54 @@ async function decodeAudio(data) {
     return await audioCtx.decodeAudioData(buffer);
 }
 
+// IndexedDB Storage Helpers for persistent WEM saving
+const DB_NAME = "FNF_ENGINE_DB";
+const STORE_NAME = "songpacks";
+
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function saveWemToDB(id, packName, arrayBuffer) {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put({ id, name: packName, buffer: arrayBuffer });
+        return new Promise(r => tx.oncomplete = r);
+    } catch(e) { console.error("Error saving WEM to DB:", e); }
+}
+
+async function getStoredWemsFromDB() {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        return new Promise(r => req.onsuccess = () => r(req.result || []));
+    } catch(e) { console.error("Error reading DB:", e); return []; }
+}
+
+async function deleteWemFromDB(id) {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        return new Promise(r => tx.oncomplete = r);
+    } catch(e) { console.error("Error deleting WEM from DB:", e); }
+}
+
 async function initAssets() {
     try {
+        loadingStatus.innerText = "Loading audio engine & sprites...";
         hitSoundBuf = await decodeAudio(HITSOUND_URL);
         arrowSheet.src = ARROW_PNG_URL;
         await new Promise(r => arrowSheet.onload = r);
@@ -474,12 +547,20 @@ async function initAssets() {
         };
 
         updateTintCache();
+        
+        loadingStatus.innerText = "Loading saved songpacks...";
+        await loadSavedWems();
+
+        loadingStatus.innerText = "Checking public songpacks...";
+        await autoLoadSongpacks();
+
         startBtn.innerText = "AWAITING SONG SELECT";
         showToast("Engine Ready");
-        
-        // Auto-scan and load songpacks from ./songpacks/
-        autoLoadSongpacks();
-    } catch(e) { console.error(e); }
+    } catch(e) { 
+        console.error(e); 
+    } finally {
+        loadingScreen.classList.add('hidden');
+    }
 }
 
 // Background Asset Management
@@ -596,7 +677,7 @@ function recordCalibTap() {
 }
 
 // Reusable function to parse a songpack archive (.wem / .zip)
-async function loadSongpackArchive(fileData, packName = "songpack.wem") {
+async function loadSongpackArchive(fileData, packName = "songpack.wem", packId = null) {
     try {
         const zip = await JSZip.loadAsync(fileData);
         const songsFound = {};
@@ -653,7 +734,8 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem") {
             }
 
             if (s.inst && s.chart) {
-                const uniqueId = "pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+                const uniqueId = packId ? `${packId}__${songKey}` : "pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+                s.packId = packId;
                 importedPackSongs[uniqueId] = s;
 
                 const opt = document.createElement('option');
@@ -674,44 +756,46 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem") {
     }
 }
 
-// Automatically searches ./songpacks/ index or directory listing
+// Restore saved songpacks from IndexedDB
+async function loadSavedWems() {
+    const saved = await getStoredWemsFromDB();
+    for (const item of saved) {
+        await loadSongpackArchive(item.buffer, item.name, item.id);
+    }
+}
+
+// Searches ./public/songpacks/index.json for filenames and loads them
 async function autoLoadSongpacks() {
     let filesToFetch = [];
 
     try {
-        const res = await fetch('./songpacks/index.json');
+        const res = await fetch('./public/songpacks/index.json');
         if (res.ok) {
             const list = await res.json();
             if (Array.isArray(list)) filesToFetch.push(...list);
         }
     } catch (e) {}
 
+    // Fallback: Check root ./songpacks/ index
     if (filesToFetch.length === 0) {
         try {
-            const res = await fetch('./songpacks/');
+            const res = await fetch('./songpacks/index.json');
             if (res.ok) {
-                const text = await res.text();
-                const doc = new DOMParser().parseFromString(text, 'text/html');
-                const links = Array.from(doc.querySelectorAll('a'));
-                for (let link of links) {
-                    const href = link.getAttribute('href');
-                    if (href && (href.endsWith('.wem') || href.endsWith('.zip'))) {
-                        const fileName = href.split('/').pop();
-                        if (fileName && !filesToFetch.includes(fileName)) {
-                            filesToFetch.push(fileName);
-                        }
-                    }
-                }
+                const list = await res.json();
+                if (Array.isArray(list)) filesToFetch.push(...list);
             }
         } catch (e) {}
     }
 
     for (const fileName of filesToFetch) {
         try {
-            const fileRes = await fetch(`./songpacks/${fileName}`);
+            let fileRes = await fetch(`./public/songpacks/${fileName}`);
+            if (!fileRes.ok) {
+                fileRes = await fetch(`./songpacks/${fileName}`);
+            }
             if (fileRes.ok) {
                 const arrayBuf = await fileRes.arrayBuffer();
-                await loadSongpackArchive(arrayBuf, fileName);
+                await loadSongpackArchive(arrayBuf, fileName, `public_${fileName}`);
             }
         } catch (e) {
             console.warn(`Could not fetch songpack ${fileName}:`, e);
@@ -911,11 +995,49 @@ function setMasterVolume(val) {
     input.dispatchEvent(new Event('input'));
 });
 
+// Songpack Upload with persistent storage
 document.getElementById('songpack-up').onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     showToast("Parsing Archive...");
-    await loadSongpackArchive(file, file.name);
+    const arrayBuffer = await file.arrayBuffer();
+    const packId = "user_pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+    await saveWemToDB(packId, file.name, arrayBuffer);
+    await loadSongpackArchive(arrayBuffer, file.name, packId);
+};
+
+// Delete currently selected songpack from storage and dropdown
+document.getElementById('delete-preset-btn').onclick = async () => {
+    const select = document.getElementById('preset-select');
+    const val = select.value;
+    if (!val || BUILT_IN_PRESETS[val]) {
+        showToast("Cannot delete default preset");
+        return;
+    }
+
+    const songData = importedPackSongs[val];
+    if (!songData) {
+        showToast("No songpack selected");
+        return;
+    }
+
+    if (songData.packId) {
+        await deleteWemFromDB(songData.packId);
+    }
+
+    // Remove all options matching this songpack
+    const optionsToRemove = Array.from(select.options).filter(opt => {
+        const item = importedPackSongs[opt.value];
+        return item && item.packId === songData.packId;
+    });
+
+    optionsToRemove.forEach(opt => {
+        delete importedPackSongs[opt.value];
+        select.removeChild(opt);
+    });
+
+    select.value = "";
+    showToast("Songpack deleted from memory");
 };
 
 // Manual Imports
@@ -947,27 +1069,15 @@ document.getElementById('chart-up').onchange = (e) => {
 };
 
 document.getElementById('zip-up').onchange = async (e) => {
-    if (!e.target.files[0]) return;
+    const file = e.target.files[0];
+    if (!file) return;
     showToast("Reading File...");
     try {
-        const zip = await JSZip.loadAsync(e.target.files[0]);
-        let i, v, c, bg, bgT;
-        for (let name in zip.files) {
-            const l = name.toLowerCase();
-            if (l === 'audio.wav' || l.includes('audio') || l.includes('inst')) i = zip.files[name];
-            else if (l.includes('voc') || l.includes('vocal')) v = zip.files[name];
-            else if (l.endsWith('.json')) c = zip.files[name];
-            else if (l.endsWith('.mp4') || l.endsWith('.webm')) { bg = zip.files[name]; bgT = 'video'; }
-            else if (l.endsWith('.png') || l.endsWith('.jpg') || l.endsWith('.jpeg') || l.endsWith('.webp')) { bg = zip.files[name]; bgT = 'image'; }
-        }
-        if (i) instBuf = await decodeAudio(await i.async("arraybuffer"));
-        if (v) vocBuf = await decodeAudio(await v.async("arraybuffer"));
-        if (c) parseChart(JSON.parse(await c.async("string")));
-        if (bg) {
-            const blob = new Blob([await bg.async("arraybuffer")]);
-            setBackgroundMedia(blob, bgT);
-        }
-        showToast("Assets Extracted");
+        const arrayBuffer = await file.arrayBuffer();
+        const packId = "user_pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+        await saveWemToDB(packId, file.name, arrayBuffer);
+        await loadSongpackArchive(arrayBuffer, file.name, packId);
+        showToast("Assets Extracted & Saved");
     } catch(err) { showToast("Error reading file"); }
 };
 
