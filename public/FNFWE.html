@@ -1140,13 +1140,13 @@ async function loadSavedWems() {
 async function autoLoadSongpacks() {
     let filesToFetch = [];
     try {
-        const res = await fetch('./public/songpacks/index.json');
+        const res = await fetch('./songpacks/index.json');
         if (res.ok) filesToFetch.push(...(await res.json()));
     } catch (e) {}
 
     for (const fileName of filesToFetch) {
         try {
-            let fileRes = await fetch(`./public/songpacks/${fileName}`);
+            let fileRes = await fetch(`./songpacks/${fileName}`);
             if (fileRes.ok) {
                 const arrayBuf = await fileRes.arrayBuffer();
                 await loadSongpackArchive(arrayBuf, fileName, `public_${fileName}`);
