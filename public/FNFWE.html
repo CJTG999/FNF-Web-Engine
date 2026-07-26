@@ -351,6 +351,42 @@
             pointer-events: none;
         }
 
+        /* Dynamic Songpack Loading Cards */
+        .pack-progress-box {
+            width: 100%;
+            background: rgba(22, 25, 38, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin-top: 8px;
+            text-align: left;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .pack-progress-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .pack-progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .pack-progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan));
+            transition: width 0.15s ease;
+        }
+
         /* Primary Action Buttons */
         .btn-start {
             padding: 18px 48px;
@@ -616,11 +652,12 @@
 
 <!-- GAME CANVAS & OVERLAYS STAGE -->
 <div id="main-stage">
-    <!-- Initial Loading Overlay -->
+    <!-- Initial Loading Overlay with Dynamic Songpack Progress Container -->
     <div id="loading-screen" class="overlay">
         <div class="spinner"></div>
         <div style="color: var(--text-main); font-size: 20px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px;">LOADING ENGINE</div>
         <div id="loading-status" style="color: var(--text-muted); font-family: var(--font-mono); font-size: 12px;">Initializing systems...</div>
+        <div id="pack-progress-list" style="width: 100%; max-width: 420px; max-height: 250px; overflow-y: auto; margin-top: 15px; padding-right: 4px;"></div>
     </div>
 
     <!-- Start Overlay -->
@@ -773,6 +810,75 @@ let opponentPressedState = [false, false, false, false];
 
 canvas.width = 1280; 
 canvas.height = 720;
+
+/* --- DYNAMIC SONGPACK PROGRESS BAR UI --- */
+
+function createPackProgressBar(id, name) {
+    const list = document.getElementById('pack-progress-list');
+    if (!list) return;
+
+    let box = document.getElementById(`pack-box-${id}`);
+    if (box) return;
+
+    box = document.createElement('div');
+    box.id = `pack-box-${id}`;
+    box.className = 'pack-progress-box';
+    box.innerHTML = `
+        <div class="pack-progress-title">
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px;">${name}</span>
+            <span id="pack-status-${id}" style="font-family: var(--font-mono); font-size: 10px; color: var(--accent-cyan);">0%</span>
+        </div>
+        <div class="pack-progress-bar-bg">
+            <div id="pack-bar-${id}" class="pack-progress-bar-fill"></div>
+        </div>
+    `;
+    list.appendChild(box);
+}
+
+function updatePackProgress(id, percent, statusText) {
+    const bar = document.getElementById(`pack-bar-${id}`);
+    const status = document.getElementById(`pack-status-${id}`);
+    const safePct = Math.min(100, Math.max(0, percent));
+    
+    if (bar) bar.style.width = safePct + '%';
+    if (status) {
+        status.innerText = statusText ? statusText : Math.round(safePct) + '%';
+        if (safePct >= 100) status.style.color = "var(--accent-green)";
+    }
+}
+
+async function fetchWithProgress(url, onProgress) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+    const contentLength = response.headers.get('content-length');
+    
+    if (!contentLength) {
+        const buf = await response.arrayBuffer();
+        if (onProgress) onProgress(100);
+        return buf;
+    }
+
+    const total = parseInt(contentLength, 10);
+    let loaded = 0;
+    const reader = response.body.getReader();
+    const chunks = [];
+
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        if (onProgress) onProgress((loaded / total) * 100);
+    }
+
+    const allChunks = new Uint8Array(loaded);
+    let position = 0;
+    for (let chunk of chunks) {
+        allChunks.set(chunk, position);
+        position += chunk.length;
+    }
+    return allChunks.buffer;
+}
 
 /* --- SETTINGS SYNCHRONIZATION ENGINE --- */
 
@@ -948,7 +1054,7 @@ async function deleteWemFromDB(id) {
     } catch(e) {}
 }
 
-/* --- ASSET INITIALIZATION --- */
+/* --- ASSET INITIALIZATION & SONGPACK LOADING PIPELINE --- */
 
 async function initAssets() {
     try {
@@ -965,19 +1071,59 @@ async function initAssets() {
         };
 
         loadSettingsFromStorage();
-        
-        loadingStatus.innerText = "Loading stored songpacks...";
-        await loadSavedWems();
 
-        loadingStatus.innerText = "Checking public archives...";
-        await autoLoadSongpacks();
+        loadingStatus.innerText = "Discovering songpacks...";
+
+        // 1. Immediately discover IndexedDB Saved Songpacks
+        const savedPacks = await getStoredWemsFromDB();
+        savedPacks.forEach(item => {
+            createPackProgressBar(item.id, item.name);
+        });
+
+        // 2. Immediately discover public songpacks from ./songpacks/index.json
+        let publicFiles = [];
+        try {
+            const res = await fetch('./songpacks/index.json');
+            if (res.ok) publicFiles = await res.json();
+        } catch (e) {}
+
+        publicFiles.forEach(fileName => {
+            createPackProgressBar(`public_${fileName}`, fileName);
+        });
+
+        // 3. Process DB packs with progress feedback
+        for (const item of savedPacks) {
+            updatePackProgress(item.id, 20, "Loading...");
+            await loadSongpackArchive(item.buffer, item.name, item.id, (pct, status) => {
+                updatePackProgress(item.id, pct, status);
+            });
+        }
+
+        // 4. Download & Process public songpacks with live progress bars
+        for (const fileName of publicFiles) {
+            const packId = `public_${fileName}`;
+            try {
+                updatePackProgress(packId, 5, "Downloading...");
+                const arrayBuf = await fetchWithProgress(`./songpacks/${fileName}`, (fetchPct) => {
+                    const scaledPct = 5 + (fetchPct * 0.65);
+                    updatePackProgress(packId, scaledPct, `${Math.round(fetchPct)}%`);
+                });
+                await loadSongpackArchive(arrayBuf, fileName, packId, (pct, status) => {
+                    updatePackProgress(packId, pct, status);
+                });
+            } catch(e) {
+                updatePackProgress(packId, 100, "Failed");
+            }
+        }
 
         startBtn.innerText = "AWAITING SONG SELECT";
         showToast("Engine Ready");
     } catch(e) {
         console.error("Initialization error:", e);
     } finally {
-        loadingScreen.classList.add('hidden');
+        setTimeout(() => {
+            loadingScreen.classList.add('hidden');
+        }, 600);
     }
 }
 
@@ -1069,8 +1215,9 @@ document.getElementById('calib-close-btn').onclick = () => stopCalibrationMetron
 
 /* --- SONGPACK ARCHIVE PARSER --- */
 
-async function loadSongpackArchive(fileData, packName = "songpack.wem", packId = null) {
+async function loadSongpackArchive(fileData, packName = "songpack.wem", packId = null, onProgress = null) {
     try {
+        if (onProgress) onProgress(75, "Parsing ZIP...");
         const zip = await JSZip.loadAsync(fileData);
         const songsFound = {};
 
@@ -1104,6 +1251,8 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem", packId =
             }
         }
 
+        if (onProgress) onProgress(90, "Registering...");
+
         const select = document.getElementById('preset-select');
         let addedCount = 0;
 
@@ -1122,36 +1271,13 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem", packId =
             }
         }
 
+        if (onProgress) onProgress(100, "Ready");
         if (addedCount > 0) showToast(`Loaded ${addedCount} Track(s)`);
         return addedCount;
     } catch (err) {
+        if (onProgress) onProgress(100, "Error");
         console.error(`Error loading archive ${packName}:`, err);
         return 0;
-    }
-}
-
-async function loadSavedWems() {
-    const saved = await getStoredWemsFromDB();
-    for (const item of saved) {
-        await loadSongpackArchive(item.buffer, item.name, item.id);
-    }
-}
-
-async function autoLoadSongpacks() {
-    let filesToFetch = [];
-    try {
-        const res = await fetch('./songpacks/index.json');
-        if (res.ok) filesToFetch.push(...(await res.json()));
-    } catch (e) {}
-
-    for (const fileName of filesToFetch) {
-        try {
-            let fileRes = await fetch(`./songpacks/${fileName}`);
-            if (fileRes.ok) {
-                const arrayBuf = await fileRes.arrayBuffer();
-                await loadSongpackArchive(arrayBuf, fileName, `public_${fileName}`);
-            }
-        } catch (e) {}
     }
 }
 
@@ -1399,11 +1525,16 @@ document.getElementById('ghost-toggle').onclick = () => {
 document.getElementById('songpack-up').onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    showToast("Processing Songpack...");
-    const arrayBuffer = await file.arrayBuffer();
     const packId = "user_pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+    createPackProgressBar(packId, file.name);
+    loadingScreen.classList.remove('hidden');
+    updatePackProgress(packId, 20, "Storing...");
+    const arrayBuffer = await file.arrayBuffer();
     await saveWemToDB(packId, file.name, arrayBuffer);
-    await loadSongpackArchive(arrayBuffer, file.name, packId);
+    await loadSongpackArchive(arrayBuffer, file.name, packId, (pct, status) => {
+        updatePackProgress(packId, pct, status);
+    });
+    setTimeout(() => loadingScreen.classList.add('hidden'), 500);
 };
 
 document.getElementById('preset-select').onchange = async (e) => {
