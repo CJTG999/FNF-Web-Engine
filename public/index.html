@@ -20,6 +20,7 @@
         --blue: #42a5ff;
         --purple: #a855f7;
         --pink: #ff4fd8;
+        --green: #38ef7d;
 
         --border: rgba(255, 255, 255, 0.1);
     }
@@ -293,6 +294,19 @@
         background: rgba(168, 85, 247, 0.12);
     }
 
+    .button-accent {
+        border: 1px solid rgba(56, 239, 125, 0.3);
+
+        background: rgba(56, 239, 125, 0.08);
+        color: var(--green);
+    }
+
+    .button-accent:hover {
+        border-color: var(--green);
+
+        background: rgba(56, 239, 125, 0.2);
+    }
+
     .section {
         margin-top: 100px;
     }
@@ -317,7 +331,7 @@
 
     .cards {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 22px;
     }
 
@@ -381,6 +395,10 @@
 
     .tools-card {
         --accent: var(--purple);
+    }
+
+    .packager-card {
+        --accent: var(--green);
     }
 
     .card-content,
@@ -716,13 +734,18 @@
         font-size: 0.85rem;
     }
 
+    @media (max-width: 1024px) {
+        .cards {
+            grid-template-columns: 1fr;
+        }
+    }
+
     @media (max-width: 800px) {
 
         .nav {
             display: none;
         }
 
-        .cards,
         .features,
         .workflow,
         .community-topics {
@@ -775,6 +798,10 @@
 
         <a href="#tools">
             Tools
+        </a>
+
+        <a href="#packager">
+            Packager
         </a>
 
         <a href="#features">
@@ -834,6 +861,13 @@
                 ⚙ Open Songpack Tools
             </a>
 
+            <a
+                class="button button-accent"
+                href="/packager.html"
+            >
+                📦 Offline Packager
+            </a>
+
         </div>
 
     </section>
@@ -846,11 +880,11 @@
 
         <div class="section-heading">
 
-            <h2>The Engine</h2>
+            <h2>The Engine & Tools</h2>
 
             <p>
                 Load your content, configure your experience,
-                and play your songs directly from the browser.
+                and play or package your songs directly from the browser.
                 No traditional game installation required.
             </p>
 
@@ -968,6 +1002,66 @@
                     >
                         <span>
                             Open Songpack Tools
+                        </span>
+
+                        <span class="arrow">
+                            →
+                        </span>
+                    </a>
+
+                </div>
+
+            </article>
+
+
+            <article
+                class="card packager-card"
+                id="packager"
+            >
+
+                <div class="card-content">
+
+                    <div class="card-icon">
+                        📦
+                    </div>
+
+                    <h3>Offline Packager</h3>
+
+                    <p class="card-description">
+                        Convert your <code>.wem</code> songpacks into Base64 data and export a single self-contained <code>.html</code> executable modded game with your music already built in!
+                    </p>
+
+                    <div class="feature-list">
+
+                        <span class="feature-tag">
+                            Base64 Encoding
+                        </span>
+
+                        <span class="feature-tag">
+                            Self-Contained HTML
+                        </span>
+
+                        <span class="feature-tag">
+                            100% Offline
+                        </span>
+
+                        <span class="feature-tag">
+                            Embedded Assets
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div class="card-bottom">
+
+                    <a
+                        class="card-link"
+                        href="/packager.html"
+                    >
+                        <span>
+                            Open Packager
                         </span>
 
                         <span class="arrow">
@@ -1105,7 +1199,7 @@
                 </h3>
 
                 <p>
-                    Create and prepare content with companion tools
+                    Create and prepare content or bundle offline games with companion tools
                     built specifically for the Web Engine workflow.
                 </p>
 
@@ -1125,7 +1219,7 @@
             </h2>
 
             <p>
-                A simple workflow for getting your content into the engine.
+                A simple workflow for getting your content into the engine or exporting an offline mod.
             </p>
 
         </div>
@@ -1145,7 +1239,7 @@
 
                 <p>
                     Gather your music, charts, assets, and other files
-                    needed for your song.
+                    needed for your song into <code>.wem</code> or <code>.zip</code> packs.
                 </p>
 
             </article>
@@ -1158,12 +1252,11 @@
                 </div>
 
                 <h3>
-                    Build your songpack
+                    Package or Load
                 </h3>
 
                 <p>
-                    Use the Songpack Tools to organize and prepare your
-                    content for the engine.
+                    Load your packs dynamically into the web engine or embed them directly into an HTML file using the Offline Packager.
                 </p>
 
             </article>
@@ -1176,12 +1269,11 @@
                 </div>
 
                 <h3>
-                    Play it
+                    Play & Share
                 </h3>
 
                 <p>
-                    Load your content into FNF Web Engine and start
-                    playing your song directly in the browser.
+                    Play directly in your browser or share your standalone offline game file with friends.
                 </p>
 
             </article>
@@ -1307,21 +1399,6 @@
 
             <div class="giscus-container">
 
-                <!--
-                    GISCUS CONFIGURATION
-
-                    Replace these values with the values from
-                    https://giscus.app/
-
-                    You need:
-
-                    1. A public GitHub repository
-                    2. GitHub Discussions enabled
-                    3. The Giscus GitHub App installed
-                    4. Your repository ID
-                    5. Your discussion category ID
-                -->
-
                 <script src="https://giscus.app/client.js"
                         data-repo="CJTG999/fnfwe-discussions"
                         data-repo-id="R_kgDOTfqBTw"
@@ -1351,7 +1428,7 @@
         </h2>
 
         <p>
-            Jump into the engine, prepare some content, or check out
+            Jump into the engine, prepare some content, package an offline game, or check out
             the source code and see how FNF Web Engine works.
         </p>
 
@@ -1370,6 +1447,13 @@
                 href="/songpacktools.html"
             >
                 Open Songpack Tools
+            </a>
+
+            <a
+                class="button button-accent"
+                href="/packager.html"
+            >
+                Offline Packager
             </a>
 
 
