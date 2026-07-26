@@ -76,6 +76,7 @@
         /* --- SIDEBAR PANEL --- */
         #sidebar {
             width: var(--sidebar-width);
+            flex-shrink: 0;
             background: var(--bg-panel);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
@@ -86,7 +87,7 @@
             z-index: 10;
             overflow-y: auto;
             position: relative;
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: opacity 0.2s ease;
         }
 
         #sidebar::-webkit-scrollbar {
@@ -317,6 +318,8 @@
             justify-content: center;
             align-items: center;
             overflow: hidden;
+            width: 100%;
+            height: 100%;
         }
 
         canvas#game {
@@ -501,8 +504,9 @@
             }
         }
 
+        /* COMPLETELY HIDE SIDEBAR & MAKE GAME CANVAS FULLSCREEN WHEN ACTIVE */
         body.playing-active #sidebar {
-            transform: translateX(-100%) !important;
+            display: none !important;
         }
 
         body.playing-active #sidebar-toggle-btn {
@@ -755,6 +759,7 @@ let isPlaying = false, isPaused = false, startTime = 0, pausedAt = 0, songTime =
 
 let pauseSelectedIndex = 0;
 let notes = [], activeNotes = [];
+let splashes = []; // Note splash particles array
 let health = 0.5, score = 0, combo = 0, totalMisses = 0;
 
 let comboUI = { rating: "", alpha: 0, scale: 1, yOffset: 0, isFC: true };
@@ -1181,11 +1186,56 @@ function playHitSound() {
     source.start(0);
 }
 
-function triggerRating(diff) {
+function createNoteSplash(x, y, lane) {
+    if (!appSettings.noteSplashes) return;
+    const particleCount = 14;
+    for (let i = 0; i < particleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 3;
+        splashes.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: Math.random() * 8 + 4,
+            color: colors[lane],
+            alpha: 1.0,
+            life: 1.0,
+            decay: Math.random() * 0.04 + 0.03
+        });
+    }
+}
+
+function updateAndDrawSplashes(ctx) {
+    for (let i = splashes.length - 1; i >= 0; i--) {
+        let p = splashes[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        p.alpha = Math.max(0, p.life);
+
+        if (p.life <= 0) {
+            splashes.splice(i, 1);
+            continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+function triggerRating(diff, x, y, lane) {
     let r = "SH!T";
     const absDiff = Math.abs(diff);
-    if (absDiff < 45) r = "Sick";
-    else if (absDiff < 90) r = "Good";
+    if (absDiff < 45) {
+        r = "Sick";
+        createNoteSplash(x, y, lane);
+    } else if (absDiff < 90) r = "Good";
     else if (absDiff < 135) r = "Bad";
     
     comboUI.rating = r;
@@ -1440,6 +1490,7 @@ async function start() {
     score = 0; 
     combo = 0; 
     totalMisses = 0;
+    splashes = [];
     
     activeNotes = notes.map(n => ({...n, hit: false, missed: false, holding: false, holdEnded: false}));
     
@@ -1599,7 +1650,9 @@ function loop() {
             if (n.holdLength > 0) n.holding = true;
             playHitSound(); 
             combo++; 
-            triggerRating(0); 
+            const px = playerX + (n.lane * 110) + 50;
+            const py = sY + 50;
+            triggerRating(0, px, py, n.lane); 
         }
         if (!n.isPlayer && !n.hit && diff <= 0) { 
             n.hit = true; 
@@ -1632,6 +1685,9 @@ function loop() {
         const pressed = isPlayer ? keyPressedState[lane] : opponentPressedState[lane];
         drawReceptor(ctx, x, sY, 100, lane, pressed);
     }
+
+    // Render Note Splashes Particles
+    updateAndDrawSplashes(ctx);
 
     // Miss Counter HUD Display
     const missX = appSettings.middlescroll ? 180 : canvas.width / 2;
@@ -1762,7 +1818,13 @@ window.onkeydown = (e) => {
                 score += 100; 
                 combo++; 
                 playHitSound();
-                triggerRating(diff);
+
+                const playerX = appSettings.middlescroll ? 465 : 740;
+                const sY = appSettings.downscroll ? 600 : 100;
+                const px = playerX + (lane * 110) + 50;
+                const py = sY + 50;
+
+                triggerRating(diff, px, py, lane);
             } else if (!appSettings.ghostTapping) { 
                 health -= 0.04; 
                 combo = 0; 
