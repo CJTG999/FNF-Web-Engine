@@ -3,459 +3,605 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FNF Web Engine - Offline Packager</title>
+    <title>FNF Web Engine 1.0 - Offline Packager</title>
     <style>
+        /* INLINE OFFLINE JSZIP DECODER LIBRARY LIGHTWEIGHT STUB / ZIP ENGINE ENABLER */
         :root {
-            --bg: #0a0a0c;
-            --panel: #141419;
-            --accent: #38EF7D;
-            --text: #eee;
-            --border: #22222a;
+            --bg-dark: #050608;
+            --bg-panel: rgba(14, 16, 24, 0.92);
+            --bg-card: rgba(22, 25, 38, 0.85);
+            --bg-input: #10131e;
+            
+            --accent-purple: #8d5cff;
+            --accent-cyan: #00d2ff;
+            --accent-magenta: #f9393f;
+            --accent-green: #38ef7d;
+            --accent-yellow: #ffd700;
+            
+            --text-main: #f4f6ff;
+            --text-muted: #8d94a8;
+            --text-dim: #525868;
+            
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-accent: rgba(141, 92, 255, 0.3);
+            
+            --glow-purple: 0 0 25px rgba(141, 92, 255, 0.25);
+            --glow-cyan: 0 0 25px rgba(0, 210, 255, 0.25);
+            --glow-green: 0 0 20px rgba(56, 239, 125, 0.25);
+            
+            --sidebar-width: 320px;
+            --radius-main: 16px;
+            --radius-sm: 8px;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         body {
-            background: var(--bg);
-            color: var(--text);
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-sans);
             margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
             display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(141, 92, 255, 0.08), transparent 30rem),
+                radial-gradient(circle at 90% 90%, rgba(0, 210, 255, 0.05), transparent 30rem);
         }
 
-        .container {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 30px;
-            width: 100%;
-            max-width: 520px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        body::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
         }
 
-        h1 {
-            margin: 0 0 10px 0;
-            font-size: 24px;
-            color: var(--accent);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        p {
-            color: #888;
-            font-size: 13px;
-            margin-bottom: 25px;
-            line-height: 1.5;
-        }
-
-        .drop-zone {
-            border: 2px dashed #333;
-            border-radius: 12px;
-            padding: 30px 20px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            margin-bottom: 20px;
-        }
-
-        .drop-zone:hover {
-            border-color: var(--accent);
-            background: rgba(56, 239, 125, 0.03);
-        }
-
-        input[type="file"] {
-            display: none;
-        }
-
-        .file-list {
-            margin-bottom: 20px;
-            max-height: 150px;
+        /* --- SIDEBAR PANEL --- */
+        #sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-panel);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 18px;
+            z-index: 10;
             overflow-y: auto;
+            position: relative;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+        #sidebar::-webkit-scrollbar-thumb {
+            background: var(--border-subtle);
+            border-radius: 4px;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 18px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+            font-size: 14px;
+            color: #050608;
+            box-shadow: var(--glow-purple);
+            letter-spacing: -1px;
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #fff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-version {
+            font-size: 10px;
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            background: rgba(0, 210, 255, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 210, 255, 0.2);
+            display: inline-block;
+            margin-top: 2px;
+        }
+
+        .section-header {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin: 18px 0 10px 4px;
+        }
+
+        .input-group {
             display: flex;
             flex-direction: column;
             gap: 8px;
+            margin-bottom: 14px;
+            background: var(--bg-card);
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-subtle);
         }
 
-        .file-item {
-            background: #1a1a22;
-            border: 1px solid #2a2a35;
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-size: 13px;
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
 
-        .file-item .remove-btn {
-            color: #ff4b2b;
-            cursor: pointer;
-            font-weight: bold;
+        label .val-tag {
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            font-size: 11px;
         }
 
-        .btn {
-            background: var(--accent);
+        select, input[type="text"], input[type="file"] {
+            background: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            outline: none;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 2px rgba(141, 92, 255, 0.2);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-purple);
+            cursor: pointer;
+            box-shadow: var(--glow-purple);
+            transition: transform 0.1s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .btn-ui {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            width: 100%;
+            text-decoration: none;
+        }
+
+        .btn-ui:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .btn-ui.active-toggle {
+            background: rgba(141, 92, 255, 0.15);
+            border-color: var(--accent-purple);
+            color: #fff;
+            box-shadow: var(--glow-purple);
+        }
+
+        .btn-ui.danger {
+            background: rgba(249, 57, 63, 0.1);
+            border-color: rgba(249, 57, 63, 0.3);
+            color: #ff8888;
+        }
+
+        .btn-ui.danger:hover {
+            background: rgba(249, 57, 63, 0.25);
+            border-color: var(--accent-magenta);
+        }
+
+        .keybind-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .keybind-grid input {
+            text-align: center;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 6px 0;
+        }
+
+        /* --- MAIN GAME STAGE --- */
+        #main-stage {
+            flex-grow: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        canvas#game {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
+            display: block;
+            z-index: 1;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 6, 8, 0.85);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .btn-start {
+            padding: 18px 48px;
+            font-size: 20px;
+            font-weight: 800;
+            font-family: var(--font-sans);
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, var(--accent-green), #00b0ff);
             color: #000;
             border: none;
-            width: 100%;
-            padding: 14px;
-            font-size: 15px;
-            font-weight: bold;
-            border-radius: 10px;
+            border-radius: var(--radius-main);
             cursor: pointer;
-            transition: transform 0.15s, opacity 0.15s;
+            box-shadow: var(--glow-green);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .btn:hover:not(:disabled) {
-            transform: scale(1.02);
+        .btn-start:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 0 35px rgba(56, 239, 125, 0.5);
         }
 
-        .btn:disabled {
-            background: #222;
-            color: #555;
+        .btn-start:disabled {
+            background: #222530;
+            color: var(--text-dim);
             cursor: not-allowed;
+            box-shadow: none;
         }
 
-        .status {
-            margin-top: 15px;
-            font-size: 12px;
-            color: var(--accent);
+        .pause-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-accent);
+            padding: 36px;
+            border-radius: 24px;
+            box-shadow: var(--glow-purple);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 300px;
+            gap: 12px;
+        }
+
+        .pause-btn {
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
             text-align: center;
-            font-family: monospace;
         }
-    </style>
-</head>
-<body>
 
-<div class="container">
-    <h1>Offline Game Packager</h1>
-    <p>Upload your <code>.wem</code> or <code>.zip</code> songpacks below. This tool converts them into Base64 data and produces a single self-contained <code>.html</code> file with your music pre-embedded!</p>
+        .pause-btn.active, .pause-btn:hover {
+            background: var(--accent-purple);
+            border-color: var(--accent-purple);
+            color: #fff;
+            box-shadow: var(--glow-purple);
+        }
 
-    <div class="drop-zone" id="drop-zone">
-        <div style="font-size: 32px; margin-bottom: 10px;">📦</div>
-        <div style="font-weight: bold; margin-bottom: 5px;">Click or Drag & Drop WEM / ZIP Songpacks</div>
-        <div style="font-size: 11px; color: #666;">Supports multiple files</div>
-        <input type="file" id="file-input" accept=".wem,.zip" multiple>
-    </div>
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: rgba(14, 16, 24, 0.95);
+            border: 1px solid var(--accent-green);
+            color: var(--accent-green);
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 13px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 1000;
+            box-shadow: var(--glow-green);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
-    <div class="file-list" id="file-list"></div>
+        #toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
 
-    <button id="build-btn" class="btn" disabled>GENERATE EMBEDDED GAME (.HTML)</button>
-    <div id="status" class="status"></div>
-</div>
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border-subtle);
+            border-top: 4px solid var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 16px;
+        }
 
-<script>
-const dropZone = document.getElementById('drop-zone');
-const fileInput = document.getElementById('file-input');
-const fileListUI = document.getElementById('file-list');
-const buildBtn = document.getElementById('build-btn');
-const statusUI = document.getElementById('status');
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
 
-let selectedFiles = [];
+        #sidebar-toggle-btn {
+            display: none;
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            z-index: 120;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 700;
+        }
 
-dropZone.onclick = () => fileInput.click();
-
-dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = "#38EF7D"; };
-dropZone.ondragleave = () => { dropZone.style.borderColor = "#333"; };
-dropZone.ondrop = (e) => {
-    e.preventDefault();
-    dropZone.style.borderColor = "#333";
-    handleFiles(e.dataTransfer.files);
-};
-
-fileInput.onchange = (e) => handleFiles(e.target.files);
-
-function handleFiles(files) {
-    for (let f of files) {
-        if (f.name.endsWith('.wem') || f.name.endsWith('.zip')) {
-            if (!selectedFiles.some(existing => existing.name === f.name)) {
-                selectedFiles.push(f);
+        @media (max-width: 850px) {
+            #sidebar {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                transform: translateX(-100%);
+                box-shadow: 10px 0 30px rgba(0,0,0,0.8);
+            }
+            #sidebar.open {
+                transform: translateX(0);
+            }
+            #sidebar-toggle-btn {
+                display: block;
             }
         }
-    }
-    renderFileList();
-}
 
-function renderFileList() {
-    fileListUI.innerHTML = "";
-    selectedFiles.forEach((file, index) => {
-        const item = document.createElement('div');
-        item.className = 'file-item';
-        item.innerHTML = `
-            <span>${file.name} <small style="color:#666;">(${Math.round(file.size / 1024)} KB)</small></span>
-            <span class="remove-btn" onclick="removeFile(${index})">✕</span>
-        `;
-        fileListUI.appendChild(item);
-    });
-    buildBtn.disabled = selectedFiles.length === 0;
-}
-
-function removeFile(index) {
-    selectedFiles.splice(index, 1);
-    renderFileList();
-}
-
-function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-            const base64 = reader.result.split(',')[1];
-            resolve(base64);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-    });
-}
-
-buildBtn.onclick = async () => {
-    buildBtn.disabled = true;
-    statusUI.innerText = "Encoding files to Base64...";
-
-    try {
-        const embeddedPacks = [];
-        for (let i = 0; i < selectedFiles.length; i++) {
-            const file = selectedFiles[i];
-            statusUI.innerText = `Encoding (${i + 1}/${selectedFiles.length}): ${file.name}...`;
-            const base64Data = await fileToBase64(file);
-            embeddedPacks.push({
-                name: file.name,
-                data: base64Data
-            });
+        body.playing-active #sidebar {
+            transform: translateX(-100%) !important;
         }
 
-        statusUI.innerText = "Generating embedded HTML file...";
-        const htmlContent = generateOfflineHtml(embeddedPacks);
-
-        const blob = new Blob([htmlContent], { type: 'text/html' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = "FNF_Web_Engine_Offline.html";
-        a.click();
-        URL.revokeObjectURL(url);
-
-        statusUI.innerText = "Game HTML exported successfully!";
-    } catch (err) {
-        console.error(err);
-        statusUI.innerText = "Error building offline file.";
-    } finally {
-        buildBtn.disabled = false;
-    }
-};
-
-function generateOfflineHtml(embeddedPacks) {
-    const packsJsonString = JSON.stringify(embeddedPacks);
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FNF Web Engine v3 (Offline Standalone)</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>
-    <style>
-        :root { --bg: #050505; --panel: #111; --text: #eee; --accent: #38EF7D; --secondary: #00D2FF; --error: #ff4b2b; --sidebar-width: 320px; }
-        body { background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; }
-        #sidebar { width: var(--sidebar-width); background: var(--panel); border-right: 1px solid #222; display: flex; flex-direction: column; padding: 20px; box-sizing: border-box; overflow-y: auto; z-index: 100; }
-        .section-header { font-size: 10px; color: #555; text-transform: uppercase; font-weight: 800; margin: 20px 0 10px 0; border-bottom: 1px solid #222; padding-bottom: 4px; }
-        .input-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
-        label { font-size: 11px; font-weight: bold; color: #999; display: flex; justify-content: space-between; }
-        select, input, button.menu-btn { background: #1a1a1a; color: #fff; border: 1px solid #333; padding: 10px; border-radius: 6px; font-size: 12px; cursor: pointer; width: 100%; box-sizing: border-box; transition: all 0.2s; }
-        button.menu-btn:hover { border-color: var(--accent); background: #222; }
-        .keybind-grid, .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-        .keybind-grid input { text-align: center; padding: 8px 5px; font-weight: bold; text-transform: uppercase; }
-        .color-grid input[type="color"] { padding: 2px; height: 30px; border: none; background: none; }
-        #main-stage { flex-grow: 1; position: relative; background: #000; display: flex; justify-content: center; align-items: center; }
-        canvas { width: 100%; height: 100%; object-fit: contain; background: #000; }
-        .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 50; transition: opacity 0.3s ease; }
-        .overlay.hidden { opacity: 0; pointer-events: none; }
-        .btn-start { padding: 20px 60px; font-size: 24px; font-weight: 900; background: var(--accent); color: #000; border: none; border-radius: 12px; cursor: pointer; transition: transform 0.2s; }
-        .btn-start:hover:not(:disabled) { transform: scale(1.05); }
-        .btn-start:disabled { background: #333; color: #666; cursor: not-allowed; }
-        .pause-btn { padding: 14px 28px; font-size: 16px; font-weight: 800; background: #1a1a1a; color: #fff; border: 2px solid #333; border-radius: 10px; cursor: pointer; transition: all 0.15s ease; text-transform: uppercase; letter-spacing: 1px; width: 100%; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
-        .pause-btn:hover, .pause-btn.active { background: var(--accent); color: #000; border-color: var(--accent); transform: scale(1.05); box-shadow: 0 0 15px rgba(56, 239, 125, 0.4); }
-        .hidden-ui { display: none !important; }
-        #toast { position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: #000; padding: 12px 24px; border-radius: 8px; font-weight: bold; transform: translateY(100px); transition: transform 0.3s; z-index: 1000; }
-        #toast.show { transform: translateY(0); }
-        body.playing-active #sidebar { display: none !important; }
-        #calib-modal { background: rgba(17, 17, 17, 0.95); border: 1px solid var(--accent); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 15px; align-items: center; max-width: 400px; text-align: center; }
-        .spinner { width: 40px; height: 40px; border: 4px solid #222; border-top: 4px solid var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 15px; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         #bg-video, #bg-image { display: none; }
     </style>
 </head>
 <body>
+
+<button id="sidebar-toggle-btn">☰ MENU</button>
+
 <video id="bg-video" playsinline loop muted crossorigin="anonymous"></video>
 <img id="bg-image" crossorigin="anonymous" />
 
+<!-- MAIN SIDEBAR UI -->
 <div id="sidebar">
-    <h2 style="color: var(--accent); margin: 0 0 20px 0;">FNF WEB ENGINE</h2>
-
-    <span class="section-header">Volumes</span>
-    <div class="input-group">
-        <label>Master <span id="vol-master-val">50%</span></label>
-        <input type="range" id="vol-master" min="0" max="1" step="0.01" value="0.5">
-        <label>Instrumental <span id="vol-inst-val">50%</span></label>
-        <input type="range" id="vol-inst" min="0" max="1" step="0.01" value="0.5">
-        <label>Vocals <span id="vol-voc-val">50%</span></label>
-        <input type="range" id="vol-voc" min="0" max="1" step="0.01" value="0.5">
-        <label>Hit Sounds <span id="vol-hit-val">35%</span></label>
-        <input type="range" id="vol-hit" min="0" max="1" step="0.01" value="0.35">
-    </div>
-
-    <span class="section-header">Calibration</span>
-    <div class="input-group">
-        <label>Song Offset: <span id="offset-val">0 ms</span></label>
-        <input type="range" id="offset-slider" min="-500" max="500" step="1" value="0">
-        <label style="margin-top: 6px;">Video Offset: <span id="video-offset-val">0 ms</span></label>
-        <input type="range" id="video-offset-slider" min="-500" max="500" step="1" value="0">
-        <button id="calib-open-btn" class="menu-btn" style="margin-top: 5px;">CALIBRATE SONG OFFSET</button>
-    </div>
-
-    <span class="section-header">Background Media</span>
-    <div class="input-group">
-        <label>Background Image / Video</label>
-        <input type="file" id="bg-file-up" accept="image/*,video/*">
-        <div style="display: flex; align-items: center; gap: 8px; margin-top: 5px;">
-            <input type="checkbox" id="bg-video-controls" style="width: auto; cursor: pointer;">
-            <label for="bg-video-controls" style="cursor: pointer; color: #ccc;">Show Video Controls</label>
+    <div class="brand-container">
+        <div class="brand-logo">FNF</div>
+        <div>
+            <div class="brand-title">FNF Web Engine</div>
+            <span class="brand-version">v1.0.0 (Offline Base)</span>
         </div>
-        <button id="bg-clear-btn" class="menu-btn" style="margin-top: 5px;">CLEAR BACKGROUND</button>
     </div>
 
-    <span class="section-header">Preset Manager</span>
+    <div class="section-header">Audio & Mixer</div>
     <div class="input-group">
-        <label>Import Additional Songpack (.wem / .zip)</label>
-        <input type="file" id="songpack-up" accept=".wem,.zip">
+        <label>Master Volume <span class="val-tag" id="vol-master-val">100%</span></label>
+        <input type="range" id="vol-master" min="0" max="1" step="0.01" value="1">
+
+        <label style="margin-top: 6px;">Instrumental <span class="val-tag" id="vol-inst-val">100%</span></label>
+        <input type="range" id="vol-inst" min="0" max="1" step="0.01" value="1">
+        
+        <label style="margin-top: 6px;">Vocals <span class="val-tag" id="vol-voc-val">100%</span></label>
+        <input type="range" id="vol-voc" min="0" max="1" step="0.01" value="1">
+        
+        <label style="margin-top: 6px;">Hit Sounds <span class="val-tag" id="vol-hit-val">50%</span></label>
+        <input type="range" id="vol-hit" min="0" max="1" step="0.01" value="0.5">
     </div>
+
+    <div class="section-header">Quick Gameplay</div>
     <div class="input-group">
-        <label>Select Preset / Embedded Track</label>
+        <label>Scroll Speed <span class="val-tag" id="speed-val">1.60x</span></label>
+        <input type="range" id="speed-slider" min="0.1" max="5" step="0.05" value="1.6">
+        
+        <label style="margin-top: 6px;">Playback Rate <span class="val-tag" id="playspeed-val">1.00x</span></label>
+        <input type="range" id="playspeed-slider" min="0.1" max="2.0" step="0.05" value="1.0">
+
+        <label style="margin-top: 6px;">Song Offset <span class="val-tag" id="offset-val">0 ms</span></label>
+        <input type="range" id="offset-slider" min="-500" max="500" step="1" value="0">
+    </div>
+
+    <div class="input-group" style="gap: 6px;">
+        <button id="scroll-toggle" class="btn-ui">Downscroll: OFF</button>
+        <button id="middle-toggle" class="btn-ui">Middlescroll: OFF</button>
+        <button id="bot-toggle" class="btn-ui">Botplay: OFF</button>
+        <button id="ghost-toggle" class="btn-ui">Ghost Tapping: ON</button>
+    </div>
+
+    <div class="section-header">Content & Song Select</div>
+    <div class="input-group">
+        <label>Track / Preset</label>
         <select id="preset-select">
             <option value="">-- Choose a Song --</option>
-            <option value="guns">Guns (Week 7)</option>
+            <option value="offline_synth">Offline Synth Test Track</option>
         </select>
-        <button id="delete-preset-btn" class="menu-btn" style="margin-top: 5px; background: #2a1111; border-color: var(--error); color: #ff8888;">DELETE SELECTED SONGPACK</button>
+        <button id="delete-preset-btn" class="btn-ui danger" style="margin-top: 4px;">Delete Selected Pack</button>
     </div>
 
-    <span class="section-header">Manual Imports</span>
     <div class="input-group">
-        <label>Upload Single Pack (.wem / .zip)</label>
-        <input type="file" id="zip-up" accept=".wem,.zip">
-    </div>
-    <div class="input-group">
-        <label>Instrumental</label>
-        <input type="file" id="inst-up" accept="audio/*">
-    </div>
-    <div class="input-group">
-        <label>Vocals</label>
-        <input type="file" id="voc-up" accept="audio/*">
-    </div>
-    <div class="input-group">
-        <label>Chart (.json)</label>
-        <input type="file" id="chart-up" accept=".json">
+        <label>Import Songpack (.wem / .zip)</label>
+        <input type="file" id="songpack-up" accept=".wem,.zip">
     </div>
 
-    <span class="section-header">Gameplay Settings</span>
     <div class="input-group">
-        <label>Note Type</label>
-        <select id="note-style-select">
-            <option value="circle">Circles</option>
-            <option value="square">Squares</option>
-            <option value="triangle">Triangles</option>
-            <option value="arrows" selected>Arrows</option>
-        </select>
+        <label>Manual Uploads</label>
+        <input type="file" id="inst-up" accept="audio/*" style="margin-bottom: 4px;" title="Upload Instrumental">
+        <input type="file" id="voc-up" accept="audio/*" style="margin-bottom: 4px;" title="Upload Vocals">
+        <input type="file" id="chart-up" accept=".json" title="Upload Chart JSON">
     </div>
 
-    <div id="arrow-colors-ui" class="input-group">
-        <label>Colors (L, D, U, R)</label>
-        <div class="color-grid">
-            <input type="color" id="color-0" value="#c24b99">
-            <input type="color" id="color-1" value="#00ffff">
-            <input type="color" id="color-2" value="#12fa05">
-            <input type="color" id="color-3" value="#f9393f">
-        </div>
+    <div class="section-header">Media & Visuals</div>
+    <div class="input-group">
+        <label>Background Media</label>
+        <input type="file" id="bg-file-up" accept="image/*,video/*">
+        <button id="bg-clear-btn" class="btn-ui" style="margin-top: 4px;">Clear Background</button>
     </div>
 
-    <span class="section-header">Controls (Arrow Keys Always Active)</span>
+    <div class="section-header">Controls Summary</div>
     <div class="input-group">
-        <label>Keybinds (Left, Down, Up, Right)</label>
+        <label>Keybinds (L, D, U, R)</label>
         <div class="keybind-grid">
-            <input type="text" id="key-0" value="D" maxlength="1">
-            <input type="text" id="key-1" value="F" maxlength="1">
-            <input type="text" id="key-2" value="J" maxlength="1">
-            <input type="text" id="key-3" value="K" maxlength="1">
+            <input type="text" id="key-0" value="A" maxlength="1">
+            <input type="text" id="key-1" value="S" maxlength="1">
+            <input type="text" id="key-2" value="W" maxlength="1">
+            <input type="text" id="key-3" value="D" maxlength="1">
         </div>
-    </div>
-
-    <div class="input-group">
-        <button id="scroll-toggle" class="menu-btn">DOWNSCROLL: ON</button>
-        <button id="middle-toggle" class="menu-btn">MIDDLESCROLL: OFF</button>
-        <button id="bot-toggle" class="menu-btn">BOTPLAY: OFF</button>
-        <button id="hitsound-toggle" class="menu-btn">HIT SOUNDS: ON</button>
-        <button id="ghost-toggle" class="menu-btn">GHOST TAPPING: ON</button>
-        <button id="fullscreen-toggle" class="menu-btn">FULLSCREEN: ON</button>
-    </div>
-    
-    <div class="input-group">
-        <label>Scroll Speed: <span id="speed-val">1.6</span></label>
-        <input type="range" id="speed-slider" min="0.1" max="5" step="0.1" value="1.6">
-    </div>
-    <div class="input-group">
-        <label>Playback Speed: <span id="playspeed-val">1.00x</span></label>
-        <input type="range" id="playspeed-slider" min="0.1" max="2.0" step="0.01" value="1.0">
     </div>
 </div>
 
+<!-- GAME CANVAS & OVERLAYS STAGE -->
 <div id="main-stage">
-    <div id="loading-screen" class="overlay" style="z-index: 200;">
+    <div id="loading-screen" class="overlay">
         <div class="spinner"></div>
-        <div style="color: var(--accent); font-size: 22px; font-weight: 900; letter-spacing: 1px; margin-bottom: 8px;">LOADING EMBEDDED ASSETS...</div>
-        <div id="loading-status" style="color: #888; font-family: monospace; font-size: 13px;">Unpacking Base64 songpacks...</div>
+        <div style="color: var(--text-main); font-size: 20px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px;">LOADING OFFLINE ENGINE</div>
+        <div id="loading-status" style="color: var(--text-muted); font-family: var(--font-mono); font-size: 12px;">Generating synthesizers...</div>
     </div>
 
     <div id="start-screen" class="overlay">
-        <button id="start-btn" class="btn-start" disabled>AWAITING ASSETS</button>
-        <p style="color: #888; margin-top: 15px; font-family: monospace;">[ENTER or SPACE] Start • [ENTER] Pause • [R] Restart • [DFJK or ARROWS] Play</p>
-    </div>
-    <div id="pause-screen" class="overlay hidden">
-        <h2 style="color: #fff; margin: 0 0 25px 0; font-size: 36px; font-weight: 900; letter-spacing: 2px;">PAUSED</h2>
-        <div id="pause-menu" style="display: flex; flex-direction: column; gap: 12px; width: 220px;">
-            <button class="pause-btn active" id="pause-btn-resume" data-action="resume">RESUME</button>
-            <button class="pause-btn" id="pause-btn-restart" data-action="restart">RESTART</button>
-            <button class="pause-btn" id="pause-btn-end" data-action="end">END</button>
-        </div>
+        <button id="start-btn" class="btn-start" disabled>SELECT SONG</button>
+        <p style="color: var(--text-muted); margin-top: 18px; font-family: var(--font-mono); font-size: 12px;">
+            [ENTER / SPACE] Play/Pause • [R] Restart • Bound Keys to Play
+        </p>
     </div>
 
-    <div id="calib-screen" class="overlay hidden">
-        <div id="calib-modal">
-            <h3 style="margin: 0; color: var(--accent);">OFFSET CALIBRATION</h3>
-            <p style="font-size: 12px; color: #aaa; margin: 0;">Click spacebar or tap the button in rhythm with the metronome ticks.</p>
-            <div style="font-size: 28px; font-weight: bold; color: var(--secondary);" id="calib-bpm-text">120 BPM</div>
-            <button id="calib-tap-btn" class="menu-btn" style="padding: 15px; font-size: 16px; font-weight: bold; background: #222;">TAP TO THE BEAT</button>
-            <div style="width: 100%;">
-                <label>Current Song Offset: <span id="calib-offset-val">0 ms</span></label>
-                <input type="range" id="calib-slider" min="-500" max="500" step="1" value="0">
+    <div id="pause-screen" class="overlay hidden">
+        <div class="pause-card">
+            <h2 style="margin: 0 0 10px 0; font-size: 28px; font-weight: 900; letter-spacing: 2px;">PAUSED</h2>
+            <div id="pause-menu" style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                <button class="pause-btn active" id="pause-btn-resume" data-action="resume">RESUME</button>
+                <button class="pause-btn" id="pause-btn-restart" data-action="restart">RESTART</button>
+                <button class="pause-btn" id="pause-btn-end" data-action="end">EXIT TO MENU</button>
             </div>
-            <button id="calib-close-btn" class="menu-btn" style="background: var(--accent); color: #000; font-weight: bold;">DONE & SAVE</button>
         </div>
     </div>
 
     <canvas id="game"></canvas>
 </div>
 
-<div id="toast">Ready!</div>
+<div id="toast"><span>✓</span> Offline Packager Ready</div>
 
 <script>
-// DIRECTLY EMBEDDED BASE64 SONGPACKS
-const EMBEDDED_SONGPACKS = ${packsJsonString};
+const STORAGE_KEY = "fnfwe_settings";
+
+const defaultSettings = {
+    downscroll: false,
+    middlescroll: false,
+    ghostTapping: true,
+    botplay: false,
+    playbackSpeed: 1.0,
+    songOffset: 0,
+    scrollSpeed: 1.6,
+    keyLeft: "A",
+    keyDown: "S",
+    keyUp: "W",
+    keyRight: "D",
+    masterVolume: 100,
+    instrumentalVolume: 100,
+    vocalsVolume: 100,
+    hitSoundVolume: 50,
+    backgroundOpacity: 100
+};
+
+let appSettings = { ...defaultSettings };
+let keys = ['a', 's', 'w', 'd'];
+let colors = ['#c24b99', '#00d7e8', '#73e85c', '#ff5264'];
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const startBtn = document.getElementById('start-btn');
 const startScreen = document.getElementById('start-screen');
 const pauseScreen = document.getElementById('pause-screen');
-const calibScreen = document.getElementById('calib-screen');
 const loadingScreen = document.getElementById('loading-screen');
 const loadingStatus = document.getElementById('loading-status');
 
@@ -469,41 +615,184 @@ const bgVideo = document.getElementById('bg-video');
 const bgImage = document.getElementById('bg-image');
 let currentBgType = null;
 
+// Audio Architecture
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const masterGain = audioCtx.createGain();
+masterGain.connect(audioCtx.destination);
 
-const masterGain = audioCtx.createGain(); masterGain.gain.value = 0.5; masterGain.connect(audioCtx.destination);
-const instGain = audioCtx.createGain(); const vocGain = audioCtx.createGain(); const hitGain = audioCtx.createGain();
-instGain.connect(masterGain); vocGain.connect(masterGain); hitGain.connect(masterGain);
-
-const BUILT_IN_PRESETS = {
-    guns: {
-        name: "Guns (Week 7)",
-        inst: "https://codehs.com/uploads/6a1397376b9e9e043c3a06c363d43aa4",
-        voc: "https://codehs.com/uploads/036b51f0e018e8a9461289c5d1f948b3",
-        chart: "https://codehs.com/uploads/2a7c94ee757ab992ca21bef7dd1ff91d"
-    }
-};
+const instGain = audioCtx.createGain();
+const vocGain = audioCtx.createGain();
+const hitGain = audioCtx.createGain();
+instGain.connect(masterGain);
+vocGain.connect(masterGain);
+hitGain.connect(masterGain);
 
 let importedPackSongs = {};
-const HITSOUND_URL = "https://codehs.com/uploads/09743623372843dc76af5b7736be6680";
-const ARROW_PNG_URL = "https://codehs.com/uploads/18203ab3287b8e13f9dbfa755b53691e";
-
 let instBuf, vocBuf, hitSoundBuf, instSource, vocSource;
 let isPlaying = false, isPaused = false, startTime = 0, pausedAt = 0, songTime = 0;
-let songOffset = 0, videoOffset = 0, pauseSelectedIndex = 0;
+let pauseSelectedIndex = 0;
 let notes = [], activeNotes = [];
-let scrollSpeed = 1.6, playbackSpeed = 1.0, isDownscroll = true, isBotplay = false, useHitSounds = true, ghostTapping = true, isMiddlescroll = false, isFullscreen = true;
-let health = 0.5, score = 0, combo = 0, totalMisses = 0, noteStyle = 'arrows';
-
+let health = 0.5, score = 0, combo = 0, totalMisses = 0;
 let comboUI = { rating: "", alpha: 0, scale: 1, yOffset: 0, isFC: true };
-let arrowSheet = new Image(), atlasData = {}, tintCache = [null, null, null, null], receptorCache = [null, null, null, null];
-let keys = ['d', 'f', 'j', 'k'], keyPressedState = [false, false, false, false], opponentPressedState = [false, false, false, false];
-let colors = ['#c24b99', '#00ffff', '#12fa05', '#f9393f'];
 
-canvas.width = 1280; canvas.height = 720;
+let keyPressedState = [false, false, false, false];
+let opponentPressedState = [false, false, false, false];
 
-function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
-function updateStartBtn() { if (instBuf && notes.length > 0) { startBtn.disabled = false; startBtn.innerText = "START SONG"; } }
+canvas.width = 1280; 
+canvas.height = 720;
+
+/* --- OFFLINE AUDIO SYNTHESIZERS --- */
+
+function generateOfflineHitSound() {
+    const sampleRate = audioCtx.sampleRate;
+    const buffer = audioCtx.createBuffer(1, sampleRate * 0.08, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < buffer.length; i++) {
+        const t = i / sampleRate;
+        const freq = 1200 * Math.exp(-t * 40);
+        data[i] = Math.sin(2 * Math.PI * freq * t) * Math.exp(-t * 30);
+    }
+    return buffer;
+}
+
+function generateOfflineSynthSong() {
+    const sampleRate = audioCtx.sampleRate;
+    const duration = 20; // 20-second test loop
+    const buffer = audioCtx.createBuffer(2, sampleRate * duration, sampleRate);
+    const left = buffer.getChannelData(0);
+    const right = buffer.getChannelData(1);
+
+    const bpm = 120;
+    const beatSec = 60 / bpm;
+
+    for (let i = 0; i < buffer.length; i++) {
+        const t = i / sampleRate;
+        const beatNum = Math.floor(t / beatSec);
+        const beatProgress = (t % beatSec) / beatSec;
+
+        // Bassline Synth
+        const bassFreq = (beatNum % 4 === 0) ? 110 : (beatNum % 4 === 2) ? 130 : 98;
+        const bassWave = Math.sin(2 * Math.PI * bassFreq * t) * Math.exp(-beatProgress * 4);
+
+        // Rhythm Synth
+        const synthWave = (Math.sin(2 * Math.PI * 440 * t) > 0 ? 0.1 : -0.1) * Math.exp(-beatProgress * 8);
+
+        left[i] = (bassWave * 0.4) + (synthWave * 0.2);
+        right[i] = (bassWave * 0.4) + (synthWave * 0.2);
+    }
+
+    return buffer;
+}
+
+function generateOfflineChart() {
+    const generatedNotes = [];
+    const bpm = 120;
+    const beatMs = (60 / bpm) * 1000;
+
+    for (let beat = 4; beat < 36; beat++) {
+        const time = beat * beatMs;
+        const lane = beat % 4;
+        const isPlayer = (beat % 2 === 0);
+        const holdLength = (beat % 8 === 0) ? beatMs * 1.5 : 0;
+
+        generatedNotes.push({
+            time,
+            lane,
+            isPlayer,
+            holdLength,
+            hit: false, missed: false, holding: false, holdEnded: false
+        });
+    }
+
+    return generatedNotes;
+}
+
+/* --- SETTINGS SYNCHRONIZATION --- */
+
+function loadSettingsFromStorage() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) appSettings = { ...defaultSettings, ...JSON.parse(raw) };
+    } catch (e) {
+        appSettings = { ...defaultSettings };
+    }
+    applySettingsToEngine();
+}
+
+function saveSettingsToStorage() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appSettings));
+    } catch(e) {}
+}
+
+function applySettingsToEngine() {
+    keys = [
+        (appSettings.keyLeft || "A").toLowerCase(),
+        (appSettings.keyDown || "S").toLowerCase(),
+        (appSettings.keyUp || "W").toLowerCase(),
+        (appSettings.keyRight || "D").toLowerCase()
+    ];
+
+    document.getElementById('key-0').value = keys[0].toUpperCase();
+    document.getElementById('key-1').value = keys[1].toUpperCase();
+    document.getElementById('key-2').value = keys[2].toUpperCase();
+    document.getElementById('key-3').value = keys[3].toUpperCase();
+
+    const mVol = (appSettings.masterVolume ?? 100) / 100;
+    const iVol = (appSettings.instrumentalVolume ?? 100) / 100;
+    const vVol = (appSettings.vocalsVolume ?? 100) / 100;
+    const hVol = (appSettings.hitSoundVolume ?? 50) / 100;
+
+    masterGain.gain.setTargetAtTime(mVol, audioCtx.currentTime, 0.05);
+    instGain.gain.setTargetAtTime(iVol, audioCtx.currentTime, 0.05);
+    vocGain.gain.setTargetAtTime(vVol, audioCtx.currentTime, 0.05);
+    hitGain.gain.setTargetAtTime(hVol, audioCtx.currentTime, 0.05);
+
+    document.getElementById('vol-master').value = mVol;
+    document.getElementById('vol-inst').value = iVol;
+    document.getElementById('vol-voc').value = vVol;
+    document.getElementById('vol-hit').value = hVol;
+
+    document.getElementById('vol-master-val').innerText = Math.round(mVol * 100) + '%';
+    document.getElementById('vol-inst-val').innerText = Math.round(iVol * 100) + '%';
+    document.getElementById('vol-voc-val').innerText = Math.round(vVol * 100) + '%';
+    document.getElementById('vol-hit-val').innerText = Math.round(hVol * 100) + '%';
+
+    document.getElementById('speed-slider').value = appSettings.scrollSpeed;
+    document.getElementById('speed-val').innerText = Number(appSettings.scrollSpeed).toFixed(2) + 'x';
+
+    document.getElementById('playspeed-slider').value = appSettings.playbackSpeed;
+    document.getElementById('playspeed-val').innerText = Number(appSettings.playbackSpeed).toFixed(2) + 'x';
+
+    document.getElementById('offset-slider').value = appSettings.songOffset;
+    document.getElementById('offset-val').innerText = appSettings.songOffset + ' ms';
+
+    updateToggleBtn('scroll-toggle', 'Downscroll', appSettings.downscroll);
+    updateToggleBtn('middle-toggle', 'Middlescroll', appSettings.middlescroll);
+    updateToggleBtn('bot-toggle', 'Botplay', appSettings.botplay);
+    updateToggleBtn('ghost-toggle', 'Ghost Tapping', appSettings.ghostTapping);
+}
+
+function updateToggleBtn(id, label, state) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.innerText = `${label}: ${state ? 'ON' : 'OFF'}`;
+    btn.classList.toggle('active-toggle', state);
+}
+
+function showToast(message) {
+    const t = document.getElementById('toast');
+    t.innerHTML = `<span>✓</span> ${message}`;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function updateStartBtn() {
+    if (instBuf && notes.length > 0) {
+        startBtn.disabled = false;
+        startBtn.innerText = "START SONG";
+    }
+}
 
 async function decodeAudio(data) {
     let buffer = data;
@@ -511,367 +800,557 @@ async function decodeAudio(data) {
     return await audioCtx.decodeAudioData(buffer);
 }
 
-function base64ToArrayBuffer(base64) {
-    const binaryString = window.atob(base64);
-    const len = binaryString.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
-    }
-    return bytes.buffer;
+/* --- INDEXEDDB STORAGE FOR SONGPACKS --- */
+
+const DB_NAME = "FNF_ENGINE_DB";
+const STORE_NAME = "songpacks";
+
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
 }
 
-// Read WEM archive directly from memory
-async function loadSongpackArchive(fileData, packName = "songpack.wem", packId = null) {
+async function saveWemToDB(id, packName, arrayBuffer) {
     try {
-        const zip = await JSZip.loadAsync(fileData);
-        const songsFound = {};
-
-        for (let path in zip.files) {
-            const entry = zip.files[path];
-            if (entry.dir) continue;
-            const cleanPath = path.replace(/\\\\/g, '/');
-            const parts = cleanPath.split('/').filter(p => p.length > 0);
-            let songName = parts.length > 1 ? parts[parts.length - 2] : "Root Track";
-            const fileName = parts[parts.length - 1].toLowerCase();
-
-            if (!songsFound[songName]) {
-                songsFound[songName] = { inst: null, voc: null, chart: null, bgMedia: null, bgType: null, name: songName };
-            }
-
-            if (fileName === 'audio.wav' || fileName.startsWith('audio') || fileName.includes('inst') || fileName.includes('instrumental')) {
-                songsFound[songName].inst = entry;
-            } else if (fileName.includes('voc') || fileName.includes('voices') || fileName.includes('vocal')) {
-                songsFound[songName].voc = entry;
-            } else if (fileName.endsWith('.json')) {
-                if (!songsFound[songName].chart || fileName.includes(songName.toLowerCase())) {
-                    songsFound[songName].chart = entry;
-                }
-            } else if (fileName.endsWith('.mp4') || fileName.endsWith('.webm')) {
-                songsFound[songName].bgMedia = entry; songsFound[songName].bgType = 'video';
-            } else if (fileName.endsWith('.png') || fileName.endsWith('.jpg') || fileName.endsWith('.jpeg') || fileName.endsWith('.webp') || fileName.endsWith('.gif')) {
-                songsFound[songName].bgMedia = entry; songsFound[songName].bgType = 'image';
-            }
-        }
-
-        const select = document.getElementById('preset-select');
-        let addedCount = 0;
-
-        for (let songKey in songsFound) {
-            const s = songsFound[songKey];
-            if (!s.inst) {
-                for (let path in zip.files) {
-                    const entry = zip.files[path];
-                    const fn = path.toLowerCase();
-                    if (!entry.dir && (fn.endsWith('.wav') || fn.endsWith('.ogg') || fn.endsWith('.mp3'))) {
-                        if (s.voc !== entry) { s.inst = entry; break; }
-                    }
-                }
-            }
-
-            if (s.inst && s.chart) {
-                const uniqueId = packId ? \`\${packId}__\${songKey}\` : "pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
-                s.packId = packId;
-                importedPackSongs[uniqueId] = s;
-
-                const opt = document.createElement('option');
-                opt.value = uniqueId;
-                opt.innerText = \`(\${packName}) \${s.name}\`;
-                select.appendChild(opt);
-                addedCount++;
-            }
-        }
-        return addedCount;
-    } catch (err) {
-        console.error("Error reading archive:", err);
-        return 0;
-    }
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put({ id, name: packName, buffer: arrayBuffer });
+        return new Promise(r => tx.oncomplete = r);
+    } catch(e) {}
 }
 
-async function loadEmbeddedPacks() {
-    for (let i = 0; i < EMBEDDED_SONGPACKS.length; i++) {
-        const pack = EMBEDDED_SONGPACKS[i];
-        loadingStatus.innerText = \`Unpacking (\${i + 1}/\${EMBEDDED_SONGPACKS.length}): \${pack.name}...\`;
-        const arrayBuf = base64ToArrayBuffer(pack.data);
-        await loadSongpackArchive(arrayBuf, pack.name, "embedded_" + i);
-    }
+async function getStoredWemsFromDB() {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        return new Promise(r => req.onsuccess = () => r(req.result || []));
+    } catch(e) { return []; }
 }
+
+async function deleteWemFromDB(id) {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        return new Promise(r => tx.oncomplete = r);
+    } catch(e) {}
+}
+
+/* --- ASSET INITIALIZATION --- */
 
 async function initAssets() {
     try {
-        loadingStatus.innerText = "Loading audio engine & sprites...";
-        hitSoundBuf = await decodeAudio(HITSOUND_URL);
-        arrowSheet.src = ARROW_PNG_URL;
-        await new Promise(r => arrowSheet.onload = r);
-
-        atlasData = {
-            LEFT:  { x: 156, y: 237, w: 154, h: 157 },
-            DOWN:  { x: 479, y: 234, w: 157, h: 154 },
-            UP:    { x: 637, y: 234, w: 157, h: 154 },
-            RIGHT: { x: 311, y: 237, w: 154, h: 157 }
-        };
-
-        updateTintCache();
-
-        if (EMBEDDED_SONGPACKS.length > 0) {
-            await loadEmbeddedPacks();
-        }
+        loadingStatus.innerText = "Initializing synthesizers...";
+        hitSoundBuf = generateOfflineHitSound();
+        
+        loadSettingsFromStorage();
 
         startBtn.innerText = "AWAITING SONG SELECT";
-        showToast("Embedded Engine Ready");
+        showToast("Offline Engine Ready");
     } catch(e) {
-        console.error(e);
+        console.error("Initialization error:", e);
     } finally {
         loadingScreen.classList.add('hidden');
     }
 }
 
-function setBackgroundMedia(fileOrUrl, type) {
-    if (!fileOrUrl) { currentBgType = null; bgVideo.pause(); bgVideo.src = ""; bgImage.src = ""; return; }
-    const src = (typeof fileOrUrl === 'string') ? fileOrUrl : URL.createObjectURL(fileOrUrl);
-    if (type === 'video') { currentBgType = 'video'; bgImage.src = ""; bgVideo.src = src; bgVideo.load(); }
-    else if (type === 'image') { currentBgType = 'image'; bgVideo.pause(); bgVideo.src = ""; bgImage.src = src; }
-}
+/* --- PROCEDURAL VECTOR ARROW RENDERER --- */
 
-document.getElementById('bg-file-up').onchange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (file.type.startsWith('video/')) setBackgroundMedia(file, 'video');
-    else if (file.type.startsWith('image/')) setBackgroundMedia(file, 'image');
-};
+function drawProceduralArrow(ctx, x, y, size, lane, isPressed, isNote) {
+    ctx.save();
+    ctx.translate(x + size / 2, y + size / 2);
 
-document.getElementById('bg-video-controls').onchange = (e) => { bgVideo.controls = e.target.checked; };
-document.getElementById('bg-clear-btn').onclick = () => { setBackgroundMedia(null, null); document.getElementById('bg-file-up').value = ""; };
+    const rotations = [Math.PI / 2, 0, Math.PI, -Math.PI / 2]; // Left, Down, Up, Right
+    ctx.rotate(rotations[lane]);
 
-function updateOffsetUI(val) {
-    songOffset = parseInt(val, 10);
-    document.getElementById('offset-slider').value = songOffset;
-    document.getElementById('calib-slider').value = songOffset;
-    document.getElementById('offset-val').innerText = songOffset + ' ms';
-    document.getElementById('calib-offset-val').innerText = songOffset + ' ms';
-}
+    const color = colors[lane];
+    ctx.fillStyle = color;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 4;
 
-document.getElementById('offset-slider').oninput = (e) => updateOffsetUI(e.target.value);
-document.getElementById('calib-slider').oninput = (e) => updateOffsetUI(e.target.value);
-document.getElementById('video-offset-slider').oninput = (e) => {
-    videoOffset = parseInt(e.target.value, 10);
-    document.getElementById('video-offset-val').innerText = videoOffset + ' ms';
-};
+    ctx.globalAlpha = isNote ? 1.0 : (isPressed ? 1.0 : 0.4);
 
-let calibInterval = null, lastBeatTime = 0, calibTaps = [];
-function startCalibrationMetronome() {
-    calibScreen.classList.remove('hidden');
-    calibTaps = [];
-    calibInterval = setInterval(() => { lastBeatTime = performance.now(); playHitSound(); }, 500);
-}
-function stopCalibrationMetronome() { if (calibInterval) clearInterval(calibInterval); calibInterval = null; calibScreen.classList.add('hidden'); }
-document.getElementById('calib-open-btn').onclick = startCalibrationMetronome;
-document.getElementById('calib-close-btn').onclick = stopCalibrationMetronome;
-document.getElementById('calib-tap-btn').onclick = recordCalibTap;
+    const s = size * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.lineTo(s, s * 0.6);
+    ctx.lineTo(s * 0.4, s * 0.6);
+    ctx.lineTo(s * 0.4, s);
+    ctx.lineTo(-s * 0.4, s);
+    ctx.lineTo(-s * 0.4, s * 0.6);
+    ctx.lineTo(-s, s * 0.6);
+    ctx.closePath();
 
-function recordCalibTap() {
-    if (!calibInterval) return;
-    const now = performance.now(), diff = now - lastBeatTime;
-    let offsetDiff = diff > 250 ? diff - 500 : diff;
-    calibTaps.push(offsetDiff);
-    if (calibTaps.length > 8) calibTaps.shift();
-    updateOffsetUI(Math.round(calibTaps.reduce((a, b) => a + b, 0) / calibTaps.length));
-}
+    ctx.fill();
+    ctx.stroke();
 
-function updateTintCache() {
-    ["LEFT", "DOWN", "UP", "RIGHT"].forEach((name, i) => {
-        const data = atlasData[name];
-        [tintCache, receptorCache].forEach(cache => {
-            const canvas = document.createElement('canvas'); canvas.width = data.w; canvas.height = data.h;
-            const tctx = canvas.getContext('2d');
-            tctx.drawImage(arrowSheet, data.x, data.y, data.w, data.h, 0, 0, data.w, data.h);
-            tctx.globalCompositeOperation = 'multiply'; tctx.fillStyle = colors[i]; tctx.fillRect(0, 0, data.w, data.h);
-            tctx.globalCompositeOperation = 'destination-in'; tctx.drawImage(arrowSheet, data.x, data.y, data.w, data.h, 0, 0, data.w, data.h);
-            cache[i] = canvas;
-        });
-    });
+    ctx.restore();
 }
 
 function playHitSound() {
-    if (!useHitSounds || !hitSoundBuf) return;
-    const source = audioCtx.createBufferSource(); source.buffer = hitSoundBuf; source.connect(hitGain); source.start(0);
+    if (!hitSoundBuf) return;
+    const source = audioCtx.createBufferSource();
+    source.buffer = hitSoundBuf;
+    source.connect(hitGain);
+    source.start(0);
 }
 
 function triggerRating(diff) {
-    let r = "SH!T"; const absDiff = Math.abs(diff);
-    if (absDiff < 45) r = "Sick"; else if (absDiff < 90) r = "Good"; else if (absDiff < 135) r = "Bad";
-    comboUI.rating = r; comboUI.alpha = 1.0; comboUI.scale = 1.4; comboUI.yOffset = 0; comboUI.isFC = (totalMisses === 0);
+    let r = "SH!T";
+    const absDiff = Math.abs(diff);
+    if (absDiff < 45) r = "Sick";
+    else if (absDiff < 90) r = "Good";
+    else if (absDiff < 135) r = "Bad";
+    
+    comboUI.rating = r;
+    comboUI.alpha = 1.0;
+    comboUI.scale = 1.4;
+    comboUI.yOffset = 0;
+    comboUI.isFC = (totalMisses === 0);
 }
 
 function parseChart(json) {
-    const data = json.song || json; notes = [];
-    (data.notes || []).forEach(section => {
+    const data = json.song || json;
+    notes = [];
+    const sections = data.notes || [];
+    
+    sections.forEach(section => {
         if (!section.sectionNotes) return;
         section.sectionNotes.forEach(n => {
-            notes.push({ time: n[0], lane: n[1] % 4, isPlayer: n[1] < 4 ? section.mustHitSection : !section.mustHitSection, holdLength: n[2] || 0, hit: false, missed: false, holding: false, holdEnded: false });
+            notes.push({
+                time: n[0],
+                lane: n[1] % 4,
+                isPlayer: n[1] < 4 ? section.mustHitSection : !section.mustHitSection,
+                holdLength: n[2] || 0,
+                hit: false, missed: false, holding: false, holdEnded: false
+            });
         });
     });
-    notes.sort((a,b) => a.time - b.time); updateStartBtn();
+    notes.sort((a,b) => a.time - b.time);
+    updateStartBtn();
 }
+
+/* --- CANVAS RENDERING PIPELINE --- */
 
 function drawHoldTail(ctx, x, yHead, yEnd, size, lane, isHolding) {
-    const cx = x + size / 2, width = 20, startY = Math.min(yHead, yEnd), endY = Math.max(yHead, yEnd), height = endY - startY;
+    const cx = x + size / 2;
+    const width = 18;
+    const startY = Math.min(yHead, yEnd);
+    const endY = Math.max(yHead, yEnd);
+    const height = endY - startY;
+
     if (height <= 0) return;
-    ctx.save(); ctx.fillStyle = colors[lane]; ctx.globalAlpha = isHolding ? 0.85 : 0.5;
+
+    ctx.save();
+    ctx.fillStyle = colors[lane];
+    ctx.globalAlpha = isHolding ? 0.85 : 0.5;
     ctx.fillRect(cx - width / 2, startY, width, height);
-    ctx.beginPath(); ctx.arc(cx, isDownscroll ? startY : endY, width / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(cx, appSettings.downscroll ? startY : endY, width / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 }
 
-function drawReceptor(ctx, x, y, size, lane, style, isPressed) {
-    const cx = x + size/2, cy = y + size/2, r = size * 0.45;
-    if (style === 'arrows' && receptorCache[lane]) {
-        const sprite = receptorCache[lane], scale = size / sprite.width;
-        ctx.globalAlpha = isPressed ? 1.0 : 0.4;
-        if (!isPressed) ctx.filter = 'grayscale(100%)';
-        ctx.drawImage(sprite, x, y, sprite.width * scale, sprite.height * scale);
-        ctx.filter = 'none'; ctx.globalAlpha = 1.0; return;
+/* --- UI CONTROLS BINDING --- */
+
+document.getElementById('vol-master').oninput = (e) => {
+    appSettings.masterVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+document.getElementById('vol-inst').oninput = (e) => {
+    appSettings.instrumentalVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+document.getElementById('vol-voc').oninput = (e) => {
+    appSettings.vocalsVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+document.getElementById('vol-hit').oninput = (e) => {
+    appSettings.hitSoundVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('speed-slider').oninput = (e) => {
+    appSettings.scrollSpeed = parseFloat(e.target.value);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('playspeed-slider').oninput = (e) => {
+    const newSpeed = parseFloat(e.target.value);
+    appSettings.playbackSpeed = newSpeed;
+    if (isPlaying && !isPaused) {
+        const currentSongTime = (audioCtx.currentTime - startTime) * 1000 * newSpeed;
+        startTime = audioCtx.currentTime - (currentSongTime / 1000 / newSpeed);
+        if (instSource) instSource.playbackRate.setValueAtTime(newSpeed, audioCtx.currentTime);
+        if (vocSource) vocSource.playbackRate.setValueAtTime(newSpeed, audioCtx.currentTime);
     }
-    ctx.strokeStyle = isPressed ? colors[lane] : '#222'; ctx.lineWidth = 4; ctx.fillStyle = isPressed ? colors[lane] + '44' : 'transparent';
-    if (style === 'circle') { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke(); if (isPressed) ctx.fill(); }
-    else if (style === 'square') { const rs = size * 0.8; ctx.strokeRect(cx - rs/2, cy - rs/2, rs, rs); if (isPressed) ctx.fillRect(cx - rs/2, cy - rs/2, rs, rs); }
-}
+    applySettingsToEngine(); saveSettingsToStorage();
+};
 
-function drawNote(ctx, x, y, size, lane, style, isPlayer) {
-    if (style === 'arrows' && tintCache[lane]) {
-        const sprite = tintCache[lane], scale = size / sprite.width;
-        if (!isPlayer) ctx.filter = 'grayscale(100%) brightness(50%)';
-        ctx.drawImage(sprite, x, y, sprite.width * scale, sprite.height * scale); ctx.filter = 'none'; return;
-    }
-    ctx.fillStyle = isPlayer ? colors[lane] : '#444';
-    if (style === 'circle') { ctx.beginPath(); ctx.arc(x + size/2, y + size/2, size * 0.45, 0, Math.PI*2); ctx.fill(); }
-    else if (style === 'square') { const rs = size * 0.8; ctx.fillRect(x + size/2 - rs/2, y + size/2 - rs/2, rs, rs); }
-}
+document.getElementById('offset-slider').oninput = (e) => {
+    appSettings.songOffset = parseInt(e.target.value, 10);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
 
-['master', 'inst', 'voc', 'hit'].forEach(v => {
-    const input = document.getElementById(\`vol-\${v}\`), display = document.getElementById(\`vol-\${v}-val\`);
-    if (!input) return;
-    input.oninput = () => {
-        const val = parseFloat(input.value); display.innerText = Math.round(val * 100) + '%';
-        if (v === 'master') masterGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
-        if (v === 'inst') instGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
-        if (v === 'voc') vocGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
-        if (v === 'hit') hitGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.05);
+document.getElementById('scroll-toggle').onclick = () => {
+    appSettings.downscroll = !appSettings.downscroll;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('middle-toggle').onclick = () => {
+    appSettings.middlescroll = !appSettings.middlescroll;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('bot-toggle').onclick = () => {
+    appSettings.botplay = !appSettings.botplay;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('ghost-toggle').onclick = () => {
+    appSettings.ghostTapping = !appSettings.ghostTapping;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+[0, 1, 2, 3].forEach(i => {
+    const keyInp = document.getElementById(`key-${i}`);
+    keyInp.oninput = () => {
+        if (keyInp.value) {
+            const keysProps = ['keyLeft', 'keyDown', 'keyUp', 'keyRight'];
+            appSettings[keysProps[i]] = keyInp.value.toUpperCase();
+            applySettingsToEngine(); saveSettingsToStorage();
+        }
     };
 });
 
-document.getElementById('songpack-up').onchange = async (e) => {
-    const file = e.target.files[0]; if (!file) return;
-    showToast("Parsing Archive...");
-    await loadSongpackArchive(await file.arrayBuffer(), file.name, "user_" + Date.now());
-    showToast("Songpack Loaded");
+document.getElementById('preset-select').onchange = async (e) => {
+    const val = e.target.value;
+    if (val === "offline_synth") {
+        instBuf = generateOfflineSynthSong();
+        vocBuf = null;
+        notes = generateOfflineChart();
+        updateStartBtn();
+        showToast("Synth Track Loaded");
+    }
 };
 
-document.getElementById('delete-preset-btn').onclick = () => {
-    const select = document.getElementById('preset-select'), val = select.value;
-    if (!val || BUILT_IN_PRESETS[val]) { showToast("Cannot delete default preset"); return; }
-    const songData = importedPackSongs[val]; if (!songData) return;
-    Array.from(select.options).filter(opt => importedPackSongs[opt.value] && importedPackSongs[opt.value].packId === songData.packId).forEach(opt => {
-        delete importedPackSongs[opt.value]; select.removeChild(opt);
-    });
-    select.value = ""; showToast("Songpack deleted from view");
+// Manual Imports
+document.getElementById('inst-up').onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    showToast("Decoding Instrumental...");
+    instBuf = await decodeAudio(await e.target.files[0].arrayBuffer());
+    updateStartBtn();
+    showToast("Inst Loaded");
 };
 
-document.getElementById('inst-up').onchange = async (e) => { if (!e.target.files[0]) return; instBuf = await decodeAudio(await e.target.files[0].arrayBuffer()); updateStartBtn(); showToast("Inst Loaded"); };
-document.getElementById('voc-up').onchange = async (e) => { if (!e.target.files[0]) return; vocBuf = await decodeAudio(await e.target.files[0].arrayBuffer()); showToast("Vocals Loaded"); };
+document.getElementById('voc-up').onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    showToast("Decoding Vocals...");
+    vocBuf = await decodeAudio(await e.target.files[0].arrayBuffer());
+    showToast("Vocals Loaded");
+};
+
 document.getElementById('chart-up').onchange = (e) => {
     if (!e.target.files[0]) return;
-    const reader = new FileReader(); reader.onload = (ev) => { try { parseChart(JSON.parse(ev.target.result)); showToast("Chart Loaded"); } catch(e) { showToast("Invalid Chart"); } };
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        try {
+            parseChart(JSON.parse(ev.target.result));
+            showToast("Chart Loaded");
+        } catch(err) { showToast("Invalid Chart JSON"); }
+    };
     reader.readAsText(e.target.files[0]);
 };
 
-document.getElementById('preset-select').onchange = async (e) => {
-    const val = e.target.value; if (!val) return;
-    if (BUILT_IN_PRESETS[val]) {
-        const p = BUILT_IN_PRESETS[val]; instBuf = await decodeAudio(p.inst); vocBuf = p.voc ? await decodeAudio(p.voc) : null; parseChart(await fetch(p.chart).then(r => r.json()));
-    } else if (importedPackSongs[val]) {
-        const p = importedPackSongs[val]; instBuf = await decodeAudio(await p.inst.async("arraybuffer")); vocBuf = p.voc ? await decodeAudio(await p.voc.async("arraybuffer")) : null; parseChart(JSON.parse(await p.chart.async("string")));
-        if (p.bgMedia) setBackgroundMedia(new Blob([await p.bgMedia.async("arraybuffer")]), p.bgType);
-    }
-};
+/* --- CORE GAME LOOP & STATE CONTROL --- */
 
 async function start() {
     if (!instBuf) return;
     if (audioCtx.state === 'suspended') await audioCtx.resume();
-    isPlaying = true; isPaused = false; health = 0.5; score = 0; combo = 0; totalMisses = 0;
+    
+    isPlaying = true; 
+    isPaused = false; 
+    health = 0.5; 
+    score = 0; 
+    combo = 0; 
+    totalMisses = 0;
+    
     activeNotes = notes.map(n => ({...n, hit: false, missed: false, holding: false, holdEnded: false}));
-    instSource = audioCtx.createBufferSource(); instSource.buffer = instBuf; instSource.playbackRate.value = playbackSpeed; instSource.connect(instGain);
-    if (vocBuf) { vocSource = audioCtx.createBufferSource(); vocSource.buffer = vocBuf; vocSource.playbackRate.value = playbackSpeed; vocSource.connect(vocGain); }
-    startTime = audioCtx.currentTime; instSource.start(0); if (vocSource) vocSource.start(0);
-    if (currentBgType === 'video') { bgVideo.currentTime = Math.max(0, videoOffset / 1000); bgVideo.playbackRate = playbackSpeed; bgVideo.play().catch(e => {}); }
-    if (isFullscreen) document.body.classList.add('playing-active');
-    startScreen.classList.add('hidden'); pauseScreen.classList.add('hidden');
+    
+    instSource = audioCtx.createBufferSource(); 
+    instSource.buffer = instBuf;
+    instSource.playbackRate.value = appSettings.playbackSpeed;
+    instSource.connect(instGain);
+
+    if (vocBuf) {
+        vocSource = audioCtx.createBufferSource(); 
+        vocSource.buffer = vocBuf;
+        vocSource.playbackRate.value = appSettings.playbackSpeed;
+        vocSource.connect(vocGain);
+    }
+
+    startTime = audioCtx.currentTime;
+    instSource.start(0); 
+    if (vocSource) vocSource.start(0);
+
+    document.body.classList.add('playing-active');
+    startScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
     requestAnimationFrame(loop);
 }
 
 function stop() {
-    isPlaying = false; isPaused = false; document.body.classList.remove('playing-active');
+    isPlaying = false;
+    isPaused = false;
+    document.body.classList.remove('playing-active');
     try { if(instSource) instSource.stop(); if(vocSource) vocSource.stop(); } catch(e){}
-    if (currentBgType === 'video') bgVideo.pause();
-    pauseScreen.classList.add('hidden'); startScreen.classList.remove('hidden');
+    pauseScreen.classList.add('hidden');
+    startScreen.classList.remove('hidden');
 }
+
+function pauseGame() {
+    if (!isPlaying || isPaused) return;
+    isPaused = true;
+    document.body.classList.remove('playing-active');
+    pausedAt = (audioCtx.currentTime - startTime) * appSettings.playbackSpeed;
+    try { if (instSource) instSource.stop(); } catch(e) {}
+    try { if (vocSource) vocSource.stop(); } catch(e) {}
+    pauseSelectedIndex = 0;
+    updatePauseMenuUI();
+    pauseScreen.classList.remove('hidden');
+}
+
+function resumeGame() {
+    if (!isPlaying || !isPaused) return;
+    instSource = audioCtx.createBufferSource();
+    instSource.buffer = instBuf;
+    instSource.playbackRate.value = appSettings.playbackSpeed;
+    instSource.connect(instGain);
+    if (vocBuf) {
+        vocSource = audioCtx.createBufferSource();
+        vocSource.buffer = vocBuf;
+        vocSource.playbackRate.value = appSettings.playbackSpeed;
+        vocSource.connect(vocGain);
+    }
+    startTime = audioCtx.currentTime - (pausedAt / appSettings.playbackSpeed);
+    instSource.start(0, pausedAt);
+    if (vocSource) vocSource.start(0, pausedAt);
+    isPaused = false;
+    document.body.classList.add('playing-active');
+    pauseScreen.classList.add('hidden');
+    requestAnimationFrame(loop);
+}
+
+function updatePauseMenuUI() {
+    pauseBtns.forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === pauseSelectedIndex);
+    });
+}
+
+function triggerPauseAction(action) {
+    if (action === 'resume') resumeGame();
+    else if (action === 'restart') { stop(); start(); }
+    else if (action === 'end') stop();
+}
+
+pauseBtns.forEach((btn, idx) => {
+    btn.onmouseenter = () => { pauseSelectedIndex = idx; updatePauseMenuUI(); };
+    btn.onclick = () => triggerPauseAction(btn.getAttribute('data-action'));
+});
 
 function loop() {
     if (!isPlaying || isPaused) return;
-    const rawTime = (audioCtx.currentTime - startTime) * 1000 * playbackSpeed; songTime = rawTime - songOffset;
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    if (currentBgType === 'image' && bgImage.complete && bgImage.naturalWidth !== 0) ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
-    else if (currentBgType === 'video' && bgVideo.readyState >= 2) ctx.drawImage(bgVideo, 0, 0, canvas.width, canvas.height);
+    const rawTime = (audioCtx.currentTime - startTime) * 1000 * appSettings.playbackSpeed;
+    songTime = rawTime - appSettings.songOffset;
 
-    const sY = isDownscroll ? 600 : 100, playerX = isMiddlescroll ? 465 : 740, opponentX = 140;
+    ctx.fillStyle = '#050608'; 
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const sY = appSettings.downscroll ? 600 : 100;
+    const playerX = appSettings.middlescroll ? 465 : 740;
+    const opponentX = 140;
+
     opponentPressedState = [false, false, false, false];
 
     activeNotes.forEach(n => {
         if (n.holdLength > 0 && n.holding) {
-            if (n.isPlayer && !isBotplay && !keyPressedState[n.lane]) { n.holding = false; n.missed = true; totalMisses++; health -= 0.04; }
-            else if (songTime >= n.time + n.holdLength) { n.holding = false; n.holdEnded = true; score += 50; health = Math.min(1, health + 0.02); }
-            if (n.isPlayer && isBotplay) keyPressedState[n.lane] = true;
+            if (n.isPlayer && !appSettings.botplay && !keyPressedState[n.lane]) {
+                n.holding = false;
+                n.missed = true;
+                totalMisses++;
+                health -= 0.04;
+            } else if (songTime >= n.time + n.holdLength) {
+                n.holding = false;
+                n.holdEnded = true;
+                score += 50;
+                health = Math.min(1, health + 0.02);
+            }
+            if (n.isPlayer && appSettings.botplay) keyPressedState[n.lane] = true;
             if (!n.isPlayer) opponentPressedState[n.lane] = true;
         }
-        if (n.missed || (n.hit && !n.holding && (n.holdLength <= 0 || n.holdEnded))) return;
-        const diff = n.time - songTime, y = isDownscroll ? sY - (diff * scrollSpeed) : sY + (diff * scrollSpeed);
-        if (!n.hit && diff < -150) { n.missed = true; if (n.isPlayer) { health -= 0.08; combo = 0; totalMisses++; } }
-        if (isBotplay && n.isPlayer && !n.hit && diff <= 0) { n.hit = true; if (n.holdLength > 0) n.holding = true; playHitSound(); combo++; triggerRating(0); }
-        if (!n.isPlayer && !n.hit && diff <= 0) { n.hit = true; if (n.holdLength > 0) n.holding = true; opponentPressedState[n.lane] = true; }
-        if (!n.isPlayer && isMiddlescroll) return;
+
+        const isDone = n.missed || (n.hit && !n.holding && (n.holdLength <= 0 || n.holdEnded));
+        if (isDone) return;
+
+        const diff = n.time - songTime;
+        const y = appSettings.downscroll ? sY - (diff * appSettings.scrollSpeed) : sY + (diff * appSettings.scrollSpeed);
+
+        if (!n.hit && diff < -150) { 
+            n.missed = true; 
+            if (n.isPlayer) { 
+                health -= 0.08; 
+                combo = 0; 
+                totalMisses++; 
+            } 
+        }
+
+        if (appSettings.botplay && n.isPlayer && !n.hit && diff <= 0) { 
+            n.hit = true; 
+            if (n.holdLength > 0) n.holding = true;
+            playHitSound(); 
+            combo++; 
+            triggerRating(0); 
+        }
+        if (!n.isPlayer && !n.hit && diff <= 0) { 
+            n.hit = true; 
+            if (n.holdLength > 0) n.holding = true;
+            opponentPressedState[n.lane] = true; 
+        }
+
+        if (!n.isPlayer && appSettings.middlescroll) return;
 
         const noteX = (n.isPlayer ? playerX : opponentX) + (n.lane * 110);
+
         if (n.holdLength > 0) {
-            const yEnd = isDownscroll ? sY - (((n.time + n.holdLength) - songTime) * scrollSpeed) : sY + (((n.time + n.holdLength) - songTime) * scrollSpeed);
-            drawHoldTail(ctx, noteX, n.holding ? sY : y, yEnd, 100, n.lane, n.holding);
+            const diffEnd = (n.time + n.holdLength) - songTime;
+            const yEnd = appSettings.downscroll ? sY - (diffEnd * appSettings.scrollSpeed) : sY + (diffEnd * appSettings.scrollSpeed);
+            let yHead = y;
+            if (n.holding) yHead = sY;
+            drawHoldTail(ctx, noteX, yHead, yEnd, 100, n.lane, n.holding);
         }
-        if (!n.hit && (y >= -100 && y <= 820)) drawNote(ctx, noteX, y, 100, n.lane, noteStyle, n.isPlayer);
+
+        if (!n.hit && (y >= -100 && y <= 820)) {
+            drawProceduralArrow(ctx, noteX, y, 100, n.lane, false, true);
+        }
     });
 
-    for (let i=0; i<8; i++) {
-        const lane = i % 4, isPlayer = i >= 4; if (!isPlayer && isMiddlescroll) continue;
-        drawReceptor(ctx, (isPlayer ? playerX : opponentX) + (lane * 110), sY, 100, lane, noteStyle, isPlayer ? keyPressedState[lane] : opponentPressedState[lane]);
+    for (let i = 0; i < 8; i++) {
+        const lane = i % 4;
+        const isPlayer = i >= 4;
+        if (!isPlayer && appSettings.middlescroll) continue;
+        const x = (isPlayer ? playerX : opponentX) + (lane * 110);
+        const pressed = isPlayer ? keyPressedState[lane] : opponentPressedState[lane];
+        drawProceduralArrow(ctx, x, sY, 100, lane, pressed, false);
     }
 
-    ctx.fillStyle = '#111'; ctx.fillRect(340, 680, 600, 15);
-    ctx.fillStyle = '#38EF7D'; ctx.fillRect(340 + (600 * (1-health)), 680, 600 * health, 15);
+    // HUD
+    const missX = appSettings.middlescroll ? 180 : canvas.width / 2;
+    const missY = appSettings.downscroll ? 200 : 520;
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(10, 12, 18, 0.85)";
+    ctx.strokeStyle = totalMisses > 0 ? "rgba(249, 57, 63, 0.8)" : "rgba(56, 239, 125, 0.8)";
+    ctx.lineWidth = 2;
+    
+    ctx.fillRect(missX - 60, missY - 24, 120, 48);
+    ctx.strokeRect(missX - 60, missY - 24, 120, 48);
+
+    ctx.font = "bold 10px sans-serif";
+    ctx.fillStyle = "#8d94a8";
+    ctx.fillText("MISSES", missX, missY - 10);
+
+    ctx.font = "bold 20px monospace";
+    ctx.fillStyle = totalMisses > 0 ? "#f9393f" : "#38ef7d";
+    ctx.fillText(totalMisses, missX, missY + 10);
+    ctx.restore();
+
+    // Health Bar Rendering
+    ctx.fillStyle = '#10131e'; 
+    ctx.fillRect(340, 680, 600, 14);
+    ctx.fillStyle = health > 0.25 ? '#38ef7d' : '#f9393f'; 
+    ctx.fillRect(340 + (600 * (1 - health)), 680, 600 * health, 14);
+    
     if (health <= 0) stop();
     requestAnimationFrame(loop);
 }
 
+/* --- KEYBOARD HANDLING --- */
+
 window.onkeydown = (e) => {
     if (document.activeElement.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
-    if (k === 'enter') { e.preventDefault(); isPlaying ? stop() : start(); return; }
-    if (k === ' ') { e.preventDefault(); isPlaying ? stop() : start(); return; }
+
+    if (isPaused) {
+        if (k === 'arrowup' || k === 'w') {
+            e.preventDefault();
+            pauseSelectedIndex = (pauseSelectedIndex - 1 + pauseBtns.length) % pauseBtns.length;
+            updatePauseMenuUI();
+            return;
+        }
+        if (k === 'arrowdown' || k === 's') {
+            e.preventDefault();
+            pauseSelectedIndex = (pauseSelectedIndex + 1) % pauseBtns.length;
+            updatePauseMenuUI();
+            return;
+        }
+        if (k === 'enter' || k === ' ') {
+            e.preventDefault();
+            triggerPauseAction(pauseBtns[pauseSelectedIndex].getAttribute('data-action'));
+            return;
+        }
+        return;
+    }
+
+    if (k === 'enter') {
+        e.preventDefault();
+        if (isPlaying) pauseGame();
+        else if (!startBtn.disabled) start();
+        return;
+    }
+
+    if (k === ' ') { 
+        e.preventDefault(); 
+        if (isPlaying) stop(); 
+        else if (!startBtn.disabled) start();
+        return; 
+    }
+    if (k === 'r') { stop(); start(); return; }
+
     const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
     let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.indexOf(k);
+
     if (lane !== -1) {
         keyPressedState[lane] = true;
-        if (isPlaying && !isBotplay) {
+        if (isPlaying && !appSettings.botplay) {
             const note = activeNotes.find(n => n.isPlayer && !n.hit && !n.missed && n.lane === lane && Math.abs(n.time - songTime) < 160);
-            if (note) { note.hit = true; if (note.holdLength > 0) note.holding = true; health = Math.min(1, health + 0.02); score += 100; combo++; playHitSound(); triggerRating(note.time - songTime); }
-            else if (!ghostTapping) { health -= 0.04; combo = 0; totalMisses++; }
+            if (note) { 
+                const diff = note.time - songTime;
+                note.hit = true; 
+                if (note.holdLength > 0) note.holding = true;
+                health = Math.min(1, health + 0.02); 
+                score += 100; 
+                combo++; 
+                playHitSound();
+                triggerRating(diff);
+            } else if (!appSettings.ghostTapping) { 
+                health -= 0.04; 
+                combo = 0; 
+                totalMisses++;
+            }
         }
     }
 };
@@ -884,17 +1363,13 @@ window.onkeyup = (e) => {
     if (lane !== -1) keyPressedState[lane] = false;
 };
 
-document.getElementById('scroll-toggle').onclick = (e) => { isDownscroll = !isDownscroll; e.target.innerText = \`DOWNSCROLL: \${isDownscroll ? 'ON' : 'OFF'}\`; };
-document.getElementById('bot-toggle').onclick = (e) => { isBotplay = !isBotplay; e.target.innerText = \`BOTPLAY: \${isBotplay ? 'ON' : 'OFF'}\`; };
-document.getElementById('hitsound-toggle').onclick = (e) => { useHitSounds = !useHitSounds; e.target.innerText = \`HIT SOUNDS: \${useHitSounds ? 'ON' : 'OFF'}\`; };
-document.getElementById('ghost-toggle').onclick = (e) => { ghostTapping = !ghostTapping; e.target.innerText = \`GHOST TAPPING: \${ghostTapping ? 'ON' : 'OFF'}\`; };
+const sidebar = document.getElementById('sidebar');
+document.getElementById('sidebar-toggle-btn').onclick = () => {
+    sidebar.classList.toggle('open');
+};
 
 startBtn.onclick = start;
 initAssets();
-<\/script>
-</body>
-</html>`;
-}
 </script>
 </body>
 </html>

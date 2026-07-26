@@ -21,6 +21,7 @@
         --purple: #a855f7;
         --pink: #ff4fd8;
         --green: #38ef7d;
+        --cyan: #4ddcff;
 
         --border: rgba(255, 255, 255, 0.1);
     }
@@ -307,6 +308,19 @@
         background: rgba(56, 239, 125, 0.2);
     }
 
+    .button-settings {
+        border: 1px solid rgba(77, 220, 255, 0.3);
+
+        background: rgba(77, 220, 255, 0.08);
+        color: var(--cyan);
+    }
+
+    .button-settings:hover {
+        border-color: var(--cyan);
+
+        background: rgba(77, 220, 255, 0.2);
+    }
+
     .section {
         margin-top: 100px;
     }
@@ -331,7 +345,7 @@
 
     .cards {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 22px;
     }
 
@@ -399,6 +413,10 @@
 
     .packager-card {
         --accent: var(--green);
+    }
+
+    .settings-card {
+        --accent: var(--cyan);
     }
 
     .card-content,
@@ -804,6 +822,10 @@
             Packager
         </a>
 
+        <a href="#settings">
+            Settings
+        </a>
+
         <a href="#features">
             Features
         </a>
@@ -842,7 +864,7 @@
         <p class="hero-description">
             FNF Web Engine is a browser-based Friday Night Funkin'
             engine and toolkit designed to make creating, organizing,
-            and playing custom content easier.
+            customizing, and playing custom content easier.
         </p>
 
         <div class="hero-actions">
@@ -868,6 +890,13 @@
                 📦 Offline Packager
             </a>
 
+            <a
+                class="button button-settings"
+                href="/settings.html"
+            >
+                🎛️ Settings Studio
+            </a>
+
         </div>
 
     </section>
@@ -880,10 +909,10 @@
 
         <div class="section-heading">
 
-            <h2>The Engine & Tools</h2>
+            <h2>The Engine & Suite</h2>
 
             <p>
-                Load your content, configure your experience,
+                Load your content, configure your experience, tune controls,
                 and play or package your songs directly from the browser.
                 No traditional game installation required.
             </p>
@@ -1073,6 +1102,66 @@
 
             </article>
 
+
+            <article
+                class="card settings-card"
+                id="settings"
+            >
+
+                <div class="card-content">
+
+                    <div class="card-icon">
+                        🎛️
+                    </div>
+
+                    <h3>Settings Studio</h3>
+
+                    <p class="card-description">
+                        An in-depth configuration panel. Customize keybinds, gameplay options, audio mixers, note colors, and performance profiles with real-time sync.
+                    </p>
+
+                    <div class="feature-list">
+
+                        <span class="feature-tag">
+                            Real-Time Sync
+                        </span>
+
+                        <span class="feature-tag">
+                            Key Rebinding
+                        </span>
+
+                        <span class="feature-tag">
+                            Audio Mixer
+                        </span>
+
+                        <span class="feature-tag">
+                            JSON Profiles
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div class="card-bottom">
+
+                    <a
+                        class="card-link"
+                        href="/settings.html"
+                    >
+                        <span>
+                            Open Settings Studio
+                        </span>
+
+                        <span class="arrow">
+                            →
+                        </span>
+                    </a>
+
+                </div>
+
+            </article>
+
         </div>
 
     </section>
@@ -1090,7 +1179,7 @@
             <p>
                 The goal is to make the entire process of going from
                 "I have a song and some assets" to "I'm playing it"
-                as simple as possible.
+                as simple and customizable as possible.
             </p>
 
         </div>
@@ -1137,6 +1226,23 @@
             <article class="feature">
 
                 <div class="feature-icon">
+                    ⚙️
+                </div>
+
+                <h3>
+                    Full Customization
+                </h3>
+
+                <p>
+                    Configure downscroll, ghost tapping, note colors, keybinds, and performance profiles using the Settings Studio.
+                </p>
+
+            </article>
+
+
+            <article class="feature">
+
+                <div class="feature-icon">
                     📦
                 </div>
 
@@ -1146,25 +1252,7 @@
 
                 <p>
                     Organize the assets needed for a song into
-                    portable songpacks that can be used with the engine.
-                </p>
-
-            </article>
-
-
-            <article class="feature">
-
-                <div class="feature-icon">
-                    🧩
-                </div>
-
-                <h3>
-                    Mod-Friendly Design
-                </h3>
-
-                <p>
-                    Designed around the idea of working with custom
-                    content instead of locking everything into one game.
+                    portable songpacks that can be used with the engine or packaged offline.
                 </p>
 
             </article>
@@ -1195,12 +1283,11 @@
                 </div>
 
                 <h3>
-                    Tools Included
+                    Complete Suite
                 </h3>
 
                 <p>
-                    Create and prepare content or bundle offline games with companion tools
-                    built specifically for the Web Engine workflow.
+                    Create songpacks, bundle standalone games, and manage settings with companion tools built specifically for FNFWE.
                 </p>
 
             </article>
@@ -1234,12 +1321,11 @@
                 </div>
 
                 <h3>
-                    Prepare your content
+                    Prepare & Configure
                 </h3>
 
                 <p>
-                    Gather your music, charts, assets, and other files
-                    needed for your song into <code>.wem</code> or <code>.zip</code> packs.
+                    Gather your music and assets into <code>.wem</code> packs, and adjust your controls in the Settings Studio.
                 </p>
 
             </article>
@@ -1273,7 +1359,7 @@
                 </h3>
 
                 <p>
-                    Play directly in your browser or share your standalone offline game file with friends.
+                    Play directly in your browser with synced settings or share your standalone offline game file with friends.
                 </p>
 
             </article>
@@ -1428,7 +1514,7 @@
         </h2>
 
         <p>
-            Jump into the engine, prepare some content, package an offline game, or check out
+            Jump into the engine, tweak your settings, prepare some content, package an offline game, or check out
             the source code and see how FNF Web Engine works.
         </p>
 
@@ -1454,6 +1540,13 @@
                 href="/packager.html"
             >
                 Offline Packager
+            </a>
+
+            <a
+                class="button button-settings"
+                href="/settings.html"
+            >
+                Settings Studio
             </a>
 
 
