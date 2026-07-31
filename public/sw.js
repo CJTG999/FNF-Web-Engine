@@ -6,7 +6,12 @@ const ASSETS_TO_CACHE = [
   'favicon.png',
   'index.html',
   'packager.html',
-  'songpacktools.html'
+  'songpacktools.html',
+  '/songpacks/SetlistVolume1.wem',
+  '/songpacks/SetlistVolume2.wem',
+  '/songpacks/SetlistVolume3.wem',
+  '/songpacks/SetlistVolume4.wem',
+  '/songpacks/ShucksV5.wem'
 ];
 
 self.addEventListener('install', (e) => {
