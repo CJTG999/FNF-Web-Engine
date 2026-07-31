@@ -2,15 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    
-    <!-- iOS / Web App Metadata -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="FNFWE">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#050608">
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FNF Web Engine 1.0</title>
     <link rel="icon" type="image/png" href="/FNFWE.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,35 +38,30 @@
             --radius-sm: 8px;
             --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
-            
-            --safe-top: env(safe-area-inset-top, 0px);
-            --safe-bottom: env(safe-area-inset-bottom, 0px);
-            --safe-left: env(safe-area-inset-left, 0px);
-            --safe-right: env(safe-area-inset-right, 0px);
         }
 
         * {
             box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
-            -webkit-touch-callout: none;
-            -webkit-tap-highlight-color: transparent;
         }
 
-        html, body {
+        body {
             background-color: var(--bg-dark);
             color: var(--text-main);
             font-family: var(--font-sans);
             margin: 0;
             padding: 0;
             height: 100vh;
-            height: 100dvh;
             width: 100vw;
             overflow: hidden;
             display: flex;
-            touch-action: none;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(141, 92, 255, 0.08), transparent 30rem),
+                radial-gradient(circle at 90% 90%, rgba(0, 210, 255, 0.05), transparent 30rem);
         }
 
+        /* Ambient Background Grid Effect */
         body::before {
             content: "";
             position: absolute;
@@ -86,7 +73,7 @@
             z-index: 0;
         }
 
-        /* --- SIDEBAR PANEL (DESKTOP) --- */
+        /* --- SIDEBAR PANEL --- */
         #sidebar {
             width: var(--sidebar-width);
             flex-shrink: 0;
@@ -96,11 +83,11 @@
             border-right: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
-            padding: calc(24px + var(--safe-top)) 18px calc(24px + var(--safe-bottom)) calc(18px + var(--safe-left));
+            padding: 24px 18px;
             z-index: 10;
             overflow-y: auto;
             position: relative;
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+            transition: opacity 0.2s ease;
         }
 
         #sidebar::-webkit-scrollbar {
@@ -111,6 +98,7 @@
             border-radius: 4px;
         }
 
+        /* Brand Styling */
         .brand-container {
             display: flex;
             align-items: center;
@@ -164,6 +152,7 @@
             margin: 18px 0 10px 4px;
         }
 
+        /* Input Controls & Utility Design */
         .input-group {
             display: flex;
             flex-direction: column;
@@ -209,7 +198,6 @@
 
         input[type="range"] {
             -webkit-appearance: none;
-            appearance: none;
             width: 100%;
             height: 6px;
             background: var(--bg-input);
@@ -219,9 +207,8 @@
 
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            appearance: none;
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             border-radius: 50%;
             background: var(--accent-purple);
             cursor: pointer;
@@ -229,6 +216,11 @@
             transition: transform 0.1s ease;
         }
 
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Sleek Button Styles */
         .btn-ui {
             background: rgba(255, 255, 255, 0.04);
             color: var(--text-main);
@@ -247,9 +239,10 @@
             text-decoration: none;
         }
 
-        .btn-ui:hover, .btn-ui:active {
+        .btn-ui:hover {
             background: rgba(255, 255, 255, 0.08);
             border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
         }
 
         .btn-ui.active-toggle {
@@ -265,6 +258,11 @@
             color: #ff8888;
         }
 
+        .btn-ui.danger:hover {
+            background: rgba(249, 57, 63, 0.25);
+            border-color: var(--accent-magenta);
+        }
+
         .btn-studio-link {
             background: linear-gradient(135deg, rgba(141, 92, 255, 0.2), rgba(0, 210, 255, 0.1));
             border: 1px solid var(--border-accent);
@@ -273,6 +271,12 @@
             margin-top: 15px;
             padding: 12px;
             box-shadow: var(--glow-purple);
+        }
+
+        .btn-studio-link:hover {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            color: #000;
+            border-color: transparent;
         }
 
         .keybind-grid {
@@ -289,13 +293,28 @@
             padding: 6px 0;
         }
 
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .color-grid input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 100%;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            background: transparent;
+        }
+
         /* --- MAIN GAME STAGE --- */
         #main-stage {
             flex-grow: 1;
             position: relative;
-            background: #08090d;
+            background: #000;
             display: flex;
-            flex-direction: column;
             justify-content: center;
             align-items: center;
             overflow: hidden;
@@ -307,25 +326,22 @@
             width: 100%;
             height: 100%;
             object-fit: contain;
-            background: #08090d;
+            background: #000;
             display: block;
             z-index: 1;
-            touch-action: none;
         }
 
-        /* UI Overlays */
+        /* UI Overlays & Glass Panels */
         .overlay {
             position: absolute;
             inset: 0;
-            background: rgba(5, 6, 8, 0.88);
+            background: rgba(5, 6, 8, 0.85);
             backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             z-index: 50;
-            padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
             transition: opacity 0.3s ease, visibility 0.3s ease;
         }
 
@@ -335,32 +351,7 @@
             pointer-events: none;
         }
 
-        /* Countdown Overlay */
-        #countdown-screen {
-            position: absolute;
-            inset: 0;
-            z-index: 70;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: rgba(5, 6, 8, 0.4);
-            pointer-events: none;
-        }
-
-        #countdown-text {
-            font-size: 100px;
-            font-weight: 900;
-            font-family: var(--font-sans);
-            color: var(--accent-cyan);
-            text-shadow: 0 0 30px rgba(0, 210, 255, 0.8), 0 0 60px rgba(141, 92, 255, 0.5);
-            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        @keyframes popIn {
-            0% { transform: scale(0.3); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
+        /* Dynamic Songpack Loading Cards */
         .pack-progress-box {
             width: 100%;
             background: rgba(22, 25, 38, 0.85);
@@ -369,6 +360,7 @@
             padding: 10px 14px;
             margin-top: 8px;
             text-align: left;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
         }
 
         .pack-progress-title {
@@ -395,6 +387,7 @@
             transition: width 0.15s ease;
         }
 
+        /* Primary Action Buttons */
         .btn-start {
             padding: 18px 48px;
             font-size: 20px;
@@ -408,10 +401,11 @@
             cursor: pointer;
             box-shadow: var(--glow-green);
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            min-height: 52px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
+        }
+
+        .btn-start:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 0 35px rgba(56, 239, 125, 0.5);
         }
 
         .btn-start:disabled {
@@ -424,19 +418,18 @@
         .pause-card {
             background: var(--bg-panel);
             border: 1px solid var(--border-accent);
-            padding: 28px 20px;
+            padding: 36px;
             border-radius: 24px;
-            box-shadow: var(--glow-purple);
+            box-shadow: var(--shadow-lg), var(--glow-purple);
             display: flex;
             flex-direction: column;
             align-items: center;
-            width: 90%;
-            max-width: 340px;
+            width: 300px;
             gap: 12px;
         }
 
         .pause-btn {
-            padding: 14px;
+            padding: 12px;
             font-size: 14px;
             font-weight: 700;
             background: var(--bg-card);
@@ -447,24 +440,20 @@
             transition: all 0.2s ease;
             width: 100%;
             text-align: center;
-            min-height: 48px;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
         }
 
-        .pause-btn.active, .pause-btn:active {
+        .pause-btn.active, .pause-btn:hover {
             background: var(--accent-purple);
             border-color: var(--accent-purple);
             color: #fff;
             box-shadow: var(--glow-purple);
         }
 
+        /* --- TOAST NOTIFICATIONS --- */
         #toast {
             position: fixed;
-            bottom: calc(24px + var(--safe-bottom));
-            right: calc(24px + var(--safe-right));
+            bottom: 24px;
+            right: 24px;
             background: rgba(14, 16, 24, 0.95);
             border: 1px solid var(--accent-green);
             color: var(--accent-green);
@@ -480,7 +469,6 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            pointer-events: none;
         }
 
         #toast.show {
@@ -488,21 +476,22 @@
             opacity: 1;
         }
 
+        /* Calibration Modal */
         #calib-modal {
             background: var(--bg-panel);
             border: 1px solid var(--border-accent);
             border-radius: 20px;
-            padding: 24px;
+            padding: 28px;
             display: flex;
             flex-direction: column;
             gap: 16px;
             align-items: center;
-            width: 90%;
             max-width: 420px;
             text-align: center;
             box-shadow: var(--glow-purple);
         }
 
+        /* Spinner Loading Effect */
         .spinner {
             width: 48px;
             height: 48px;
@@ -518,255 +507,61 @@
             100% { transform: rotate(360deg); }
         }
 
-        /* Mobile Top Bar & Drawer */
-        #mobile-top-bar {
+        /* Mobile Responsive Controls */
+        #sidebar-toggle-btn {
             display: none;
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: calc(52px + var(--safe-top));
-            padding-top: var(--safe-top);
-            padding-left: calc(12px + var(--safe-left));
-            padding-right: calc(12px + var(--safe-right));
-            background: rgba(8, 9, 13, 0.95);
-            backdrop-filter: blur(15px);
-            -webkit-backdrop-filter: blur(15px);
-            border-bottom: 1px solid var(--border-subtle);
-            z-index: 60;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .mobile-brand {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .mobile-brand-logo {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
-            display: grid;
-            place-items: center;
-            font-weight: 900;
-            font-size: 10px;
-            color: #050608;
-        }
-
-        .mobile-brand-title {
-            font-weight: 800;
-            font-size: 14px;
-            color: #fff;
-        }
-
-        .mobile-status-tag {
-            font-size: 11px;
-            font-family: var(--font-mono);
-            color: var(--accent-cyan);
-            max-width: 140px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .mobile-bar-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .mobile-icon-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid var(--border-subtle);
-            color: #fff;
-            width: 36px;
-            height: 36px;
-            border-radius: 8px;
-            display: grid;
-            place-items: center;
-            font-size: 16px;
-            cursor: pointer;
-            touch-action: manipulation;
-        }
-
-        .mobile-icon-btn:active {
-            background: rgba(141, 92, 255, 0.3);
-            border-color: var(--accent-purple);
-        }
-
-        #mobile-drawer {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 150;
-            background: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
-        }
-
-        #mobile-drawer.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .mobile-drawer-content {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            width: 85%;
-            max-width: 340px;
+            top: 16px;
+            left: 16px;
+            z-index: 120;
             background: var(--bg-panel);
-            border-right: 1px solid var(--border-accent);
-            padding: calc(16px + var(--safe-top)) 18px calc(16px + var(--safe-bottom)) calc(18px + var(--safe-left));
-            overflow-y: auto;
-            transform: translateX(-100%);
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 700;
         }
 
-        #mobile-drawer.open .mobile-drawer-content {
-            transform: translateX(0);
+        @media (max-width: 850px) {
+            #sidebar {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                transform: translateX(-100%);
+                box-shadow: 10px 0 30px rgba(0,0,0,0.8);
+            }
+            #sidebar.open {
+                transform: translateX(0);
+            }
+            #sidebar-toggle-btn {
+                display: block;
+            }
         }
 
-        .drawer-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding-bottom: 12px;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-
-        /* ORIENTATION ROTATE OVERLAY */
-        #orientation-overlay {
-            display: none;
-            position: absolute;
-            inset: 0;
-            background: rgba(5, 6, 8, 0.96);
-            backdrop-filter: blur(15px);
-            -webkit-backdrop-filter: blur(15px);
-            z-index: 200;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            padding: 24px;
-        }
-
-        #orientation-overlay .icon {
-            font-size: 48px;
-            margin-bottom: 12px;
-            animation: pulseRotate 2s infinite ease-in-out;
-        }
-
-        @keyframes pulseRotate {
-            0%, 100% { transform: rotate(0deg) scale(1); }
-            50% { transform: rotate(90deg) scale(1.1); }
-        }
-
-        /* DETECT MOBILE GAMEPLAY MODE CONDITIONAL STYLES */
-        body.is-mobile-mode #sidebar {
+        /* COMPLETELY HIDE SIDEBAR & MAKE GAME CANVAS FULLSCREEN WHEN ACTIVE */
+        body.playing-active #sidebar {
             display: none !important;
         }
 
-        body.is-mobile-mode #mobile-top-bar {
-            display: flex;
-        }
-
-        body.is-mobile-mode #mobile-drawer {
-            display: block;
-        }
-
-        body.is-mobile-mode #main-stage {
-            padding-top: calc(52px + var(--safe-top));
-        }
-
-        body.playing-active #mobile-top-bar {
+        body.playing-active #sidebar-toggle-btn {
             display: none !important;
         }
 
+        /* Media Elements */
         #bg-video, #bg-image { display: none; }
     </style>
 </head>
 <body>
 
+<button id="sidebar-toggle-btn">☰ MENU</button>
+
+<!-- Hidden elements for canvas video/image background pipeline -->
 <video id="bg-video" playsinline loop muted crossorigin="anonymous"></video>
 <img id="bg-image" crossorigin="anonymous" />
 
-<!-- DEDICATED MOBILE TOP BAR -->
-<div id="mobile-top-bar">
-    <div class="mobile-brand">
-        <button id="mobile-menu-btn" class="mobile-icon-btn" aria-label="Open Navigation Menu">☰</button>
-        <div class="mobile-brand-logo">FNF</div>
-        <div>
-            <div class="mobile-brand-title">FNFWE Mobile</div>
-            <div id="mobile-status-tag" class="mobile-status-tag">Ready</div>
-        </div>
-    </div>
-    <div class="mobile-bar-actions">
-        <button id="mobile-pause-btn" class="mobile-icon-btn" style="display: none;" aria-label="Pause Game">⏸</button>
-        <button id="mobile-quick-settings-btn" class="mobile-icon-btn" aria-label="Quick Settings">⚙</button>
-    </div>
-</div>
-
-<!-- MOBILE SLIDE-OUT DRAWER MENU -->
-<div id="mobile-drawer">
-    <div class="mobile-drawer-content">
-        <div class="drawer-header">
-            <div style="font-weight: 800; font-size: 16px; color: #fff;">Navigation & Controls</div>
-            <button id="mobile-drawer-close" class="mobile-icon-btn" style="width: 30px; height: 30px;">✕</button>
-        </div>
-
-        <div class="section-header">Quick Mobile Config</div>
-        <div class="input-group">
-            <label>Scroll Speed <span class="val-tag" id="m-speed-val">1.60x</span></label>
-            <input type="range" id="m-speed-slider" min="0.1" max="5" step="0.05" value="1.6">
-
-            <label style="margin-top: 6px;">Playback Rate <span class="val-tag" id="m-playspeed-val">1.00x</span></label>
-            <input type="range" id="m-playspeed-slider" min="0.1" max="2.0" step="0.05" value="1.0">
-
-            <label style="margin-top: 6px;">Song Offset <span class="val-tag" id="m-offset-val">0 ms</span></label>
-            <input type="range" id="m-offset-slider" min="-500" max="500" step="1" value="0">
-
-            <label style="margin-top: 6px;">Note Style</label>
-            <select id="m-note-style-select">
-                <option value="Arrows">Arrows</option>
-                <option value="Triangles">Triangles</option>
-                <option value="Circles">Circles</option>
-                <option value="Squares">Squares</option>
-            </select>
-        </div>
-
-        <div class="input-group" style="gap: 6px;">
-            <button id="m-scroll-toggle" class="btn-ui" style="opacity: 0.7; cursor: not-allowed;" disabled>Mobile Downscroll: LOCKED ON</button>
-            <button id="m-bot-toggle" class="btn-ui">Botplay: OFF</button>
-            <button id="m-ghost-toggle" class="btn-ui">Ghost Tapping: ON</button>
-        </div>
-
-        <div class="section-header">Track Selection</div>
-        <div class="input-group">
-            <label>Track / Preset</label>
-            <select id="m-preset-select">
-                <option value="">-- Choose a Song --</option>
-                <option value="guns">Guns (Week 7)</option>
-            </select>
-        </div>
-
-        <a href="/FNFWESettings.html" class="btn-ui btn-studio-link">
-            <span>⚙</span> Settings Studio
-        </a>
-    </div>
-</div>
-
-<!-- MAIN SIDEBAR UI (DESKTOP) -->
+<!-- MAIN SIDEBAR UI -->
 <div id="sidebar">
     <div class="brand-container">
         <div class="brand-logo">FNF</div>
@@ -801,14 +596,6 @@
 
         <label style="margin-top: 6px;">Song Offset <span class="val-tag" id="offset-val">0 ms</span></label>
         <input type="range" id="offset-slider" min="-500" max="500" step="1" value="0">
-
-        <label style="margin-top: 6px;">Note Style</label>
-        <select id="note-style-select">
-            <option value="Arrows">Arrows</option>
-            <option value="Triangles">Triangles</option>
-            <option value="Circles">Circles</option>
-            <option value="Squares">Squares</option>
-        </select>
     </div>
 
     <div class="input-group" style="gap: 6px;">
@@ -865,20 +652,7 @@
 
 <!-- GAME CANVAS & OVERLAYS STAGE -->
 <div id="main-stage">
-    <div id="orientation-overlay">
-        <div class="icon">📱</div>
-        <h3 style="margin: 0 0 8px 0; color: #fff;">Please Rotate Your Device</h3>
-        <p style="margin: 0; font-size: 13px; color: var(--text-muted); max-width: 260px;">
-            Mobile Gameplay Mode is optimized specifically for Portrait Orientation.
-        </p>
-    </div>
-
-    <!-- Resume Countdown Overlay -->
-    <div id="countdown-screen" class="hidden">
-        <div id="countdown-text">3</div>
-    </div>
-
-    <!-- Initial Loading Overlay -->
+    <!-- Initial Loading Overlay with Dynamic Songpack Progress Container -->
     <div id="loading-screen" class="overlay">
         <div class="spinner"></div>
         <div style="color: var(--text-main); font-size: 20px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px;">LOADING ENGINE</div>
@@ -889,8 +663,8 @@
     <!-- Start Overlay -->
     <div id="start-screen" class="overlay">
         <button id="start-btn" class="btn-start" disabled>SELECT SONG</button>
-        <p style="color: var(--text-muted); margin-top: 18px; font-family: var(--font-mono); font-size: 12px; text-align: center; max-width: 320px;">
-            Tap anywhere to initialize audio engine. Bound keys or touch controls to play.
+        <p style="color: var(--text-muted); margin-top: 18px; font-family: var(--font-mono); font-size: 12px;">
+            [ENTER / SPACE] Play/Pause • [R] Restart • Bound Keys to Play
         </p>
     </div>
 
@@ -901,7 +675,6 @@
             <div id="pause-menu" style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
                 <button class="pause-btn active" id="pause-btn-resume" data-action="resume">RESUME</button>
                 <button class="pause-btn" id="pause-btn-restart" data-action="restart">RESTART</button>
-                <a href="/FNFWESettings.html" class="pause-btn" id="pause-btn-settings">SETTINGS STUDIO</a>
                 <button class="pause-btn" id="pause-btn-end" data-action="end">EXIT TO MENU</button>
             </div>
         </div>
@@ -925,15 +698,17 @@
     <canvas id="game"></canvas>
 </div>
 
+<!-- Toast Notification -->
 <div id="toast"><span>✓</span> Engine Loaded Successfully</div>
 
 <script>
 /* ==========================================================================
-   FNF WEB ENGINE - CORE ENGINE & TOUCH INTEGRATION
+   FNF WEB ENGINE - CORE GAME ENGINE & INTEGRATION
    ========================================================================== */
 
 const STORAGE_KEY = "fnfwe_settings";
 
+// Default Settings state fully aligned with FNFWESettings.html
 const defaultSettings = {
     downscroll: false,
     middlescroll: false,
@@ -944,7 +719,6 @@ const defaultSettings = {
     playbackSpeed: 1.0,
     songOffset: 0,
     scrollSpeed: 1.6,
-    noteStyle: "Arrows",
     keyLeft: "A",
     keyDown: "S",
     keyUp: "W",
@@ -968,6 +742,7 @@ const defaultSettings = {
     lowPower: false
 };
 
+// Global Runtime State
 let appSettings = { ...defaultSettings };
 let keys = ['a', 's', 'w', 'd'];
 let colors = ['#c24b99', '#00d7e8', '#73e85c', '#ff5264'];
@@ -980,14 +755,10 @@ const pauseScreen = document.getElementById('pause-screen');
 const calibScreen = document.getElementById('calib-screen');
 const loadingScreen = document.getElementById('loading-screen');
 const loadingStatus = document.getElementById('loading-status');
-const orientationOverlay = document.getElementById('orientation-overlay');
-const countdownScreen = document.getElementById('countdown-screen');
-const countdownText = document.getElementById('countdown-text');
 
 const pauseBtns = [
     document.getElementById('pause-btn-resume'),
     document.getElementById('pause-btn-restart'),
-    document.getElementById('pause-btn-settings'),
     document.getElementById('pause-btn-end')
 ];
 
@@ -995,42 +766,7 @@ const bgVideo = document.getElementById('bg-video');
 const bgImage = document.getElementById('bg-image');
 let currentBgType = null;
 
-// Mobile Detection & Runtime Mode State
-let isMobileMode = false;
-
-function detectMobileMode() {
-    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    const isSmallPortrait = window.innerWidth <= 850 && window.innerHeight > window.innerWidth;
-    const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-    
-    isMobileMode = isTouchDevice || mobileUA || isSmallPortrait;
-
-    if (isMobileMode) {
-        document.body.classList.add('is-mobile-mode');
-    } else {
-        document.body.classList.remove('is-mobile-mode');
-    }
-
-    checkOrientation();
-    resizeCanvas();
-}
-
-function checkOrientation() {
-    if (isMobileMode && window.innerWidth > window.innerHeight && isPlaying) {
-        orientationOverlay.style.display = 'flex';
-    } else {
-        orientationOverlay.style.display = 'none';
-    }
-}
-
-window.addEventListener('resize', () => {
-    detectMobileMode();
-});
-window.addEventListener('orientationchange', () => {
-    setTimeout(detectMobileMode, 150);
-});
-
-// Audio Architecture
+// Audio Node Architecture
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 const masterGain = audioCtx.createGain();
 masterGain.connect(audioCtx.destination);
@@ -1056,12 +792,11 @@ const HITSOUND_URL = "https://codehs.com/uploads/09743623372843dc76af5b7736be668
 const ARROW_PNG_URL = "https://codehs.com/uploads/18203ab3287b8e13f9dbfa755b53691e";
 
 let instBuf, vocBuf, hitSoundBuf, instSource, vocSource;
-let isPlaying = false, isPaused = false, isCountingDown = false;
-let startTime = 0, pausedAt = 0, songTime = 0;
+let isPlaying = false, isPaused = false, startTime = 0, pausedAt = 0, songTime = 0;
 
 let pauseSelectedIndex = 0;
 let notes = [], activeNotes = [];
-let splashes = [];
+let splashes = []; // Note splash particles array
 let health = 0.5, score = 0, combo = 0, totalMisses = 0;
 
 let comboUI = { rating: "", alpha: 0, scale: 1, yOffset: 0, isFC: true };
@@ -1073,15 +808,10 @@ let receptorCache = [null, null, null, null];
 let keyPressedState = [false, false, false, false];
 let opponentPressedState = [false, false, false, false];
 
-// Touch Hitbox Bounds (Calculated during render)
-let receptorHitboxes = []; // [{lane, x, y, width, height}]
+canvas.width = 1280; 
+canvas.height = 720;
 
-function resizeCanvas() {
-    const stage = document.getElementById('main-stage');
-    if (!stage) return;
-    canvas.width = stage.clientWidth || 1280;
-    canvas.height = stage.clientHeight || 720;
-}
+/* --- DYNAMIC SONGPACK PROGRESS BAR UI --- */
 
 function createPackProgressBar(id, name) {
     const list = document.getElementById('pack-progress-list');
@@ -1150,6 +880,8 @@ async function fetchWithProgress(url, onProgress) {
     return allChunks.buffer;
 }
 
+/* --- SETTINGS SYNCHRONIZATION ENGINE --- */
+
 function loadSettingsFromStorage() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1159,6 +891,7 @@ function loadSettingsFromStorage() {
             appSettings = { ...defaultSettings };
         }
     } catch (e) {
+        console.warn("Could not read settings from localStorage:", e);
         appSettings = { ...defaultSettings };
     }
     applySettingsToEngine();
@@ -1172,6 +905,7 @@ function saveSettingsToStorage() {
 }
 
 function applySettingsToEngine() {
+    // Keys
     keys = [
         (appSettings.keyLeft || "A").toLowerCase(),
         (appSettings.keyDown || "S").toLowerCase(),
@@ -1184,6 +918,7 @@ function applySettingsToEngine() {
     document.getElementById('key-2').value = keys[2].toUpperCase();
     document.getElementById('key-3').value = keys[3].toUpperCase();
 
+    // Colors
     colors = [
         appSettings.colorLeft || "#c24b99",
         appSettings.colorDown || "#00d7e8",
@@ -1191,6 +926,7 @@ function applySettingsToEngine() {
         appSettings.colorRight || "#ff5264"
     ];
 
+    // Volumes
     const mVol = (appSettings.masterVolume ?? 100) / 100;
     const iVol = (appSettings.instrumentalVolume ?? 100) / 100;
     const vVol = (appSettings.vocalsVolume ?? 100) / 100;
@@ -1211,32 +947,21 @@ function applySettingsToEngine() {
     document.getElementById('vol-voc-val').innerText = Math.round(vVol * 100) + '%';
     document.getElementById('vol-hit-val').innerText = Math.round(hVol * 100) + '%';
 
+    // Quick Gameplay Options
     document.getElementById('speed-slider').value = appSettings.scrollSpeed;
     document.getElementById('speed-val').innerText = Number(appSettings.scrollSpeed).toFixed(2) + 'x';
-    document.getElementById('m-speed-slider').value = appSettings.scrollSpeed;
-    document.getElementById('m-speed-val').innerText = Number(appSettings.scrollSpeed).toFixed(2) + 'x';
 
     document.getElementById('playspeed-slider').value = appSettings.playbackSpeed;
     document.getElementById('playspeed-val').innerText = Number(appSettings.playbackSpeed).toFixed(2) + 'x';
-    document.getElementById('m-playspeed-slider').value = appSettings.playbackSpeed;
-    document.getElementById('m-playspeed-val').innerText = Number(appSettings.playbackSpeed).toFixed(2) + 'x';
 
     document.getElementById('offset-slider').value = appSettings.songOffset;
     document.getElementById('offset-val').innerText = appSettings.songOffset + ' ms';
-    document.getElementById('m-offset-slider').value = appSettings.songOffset;
-    document.getElementById('m-offset-val').innerText = appSettings.songOffset + ' ms';
 
-    const noteStyleSel = document.getElementById('note-style-select');
-    const mNoteStyleSel = document.getElementById('m-note-style-select');
-    if (noteStyleSel) noteStyleSel.value = appSettings.noteStyle || "Arrows";
-    if (mNoteStyleSel) mNoteStyleSel.value = appSettings.noteStyle || "Arrows";
-
+    // Toggles
     updateToggleBtn('scroll-toggle', 'Downscroll', appSettings.downscroll);
     updateToggleBtn('middle-toggle', 'Middlescroll', appSettings.middlescroll);
     updateToggleBtn('bot-toggle', 'Botplay', appSettings.botplay);
-    updateToggleBtn('m-bot-toggle', 'Botplay', appSettings.botplay);
     updateToggleBtn('ghost-toggle', 'Ghost Tapping', appSettings.ghostTapping);
-    updateToggleBtn('m-ghost-toggle', 'Ghost Tapping', appSettings.ghostTapping);
 
     if (arrowSheet.complete && arrowSheet.naturalWidth !== 0) {
         updateTintCache();
@@ -1261,6 +986,8 @@ window.addEventListener("fnfwe-settings-changed", e => {
     }
 });
 
+/* --- UI UTILITIES & TOASTS --- */
+
 function showToast(message) {
     const t = document.getElementById('toast');
     t.innerHTML = `<span>✓</span> ${message}`;
@@ -1280,6 +1007,8 @@ async function decodeAudio(data) {
     if (typeof data === 'string') buffer = await fetch(data).then(r => r.arrayBuffer());
     return await audioCtx.decodeAudioData(buffer);
 }
+
+/* --- INDEXEDDB STORAGE FOR SONGPACKS --- */
 
 const DB_NAME = "FNF_ENGINE_DB";
 const STORE_NAME = "songpacks";
@@ -1304,7 +1033,7 @@ async function saveWemToDB(id, packName, arrayBuffer) {
         const tx = db.transaction(STORE_NAME, "readwrite");
         tx.objectStore(STORE_NAME).put({ id, name: packName, buffer: arrayBuffer });
         return new Promise(r => tx.oncomplete = r);
-    } catch(e) {}
+    } catch(e) { console.error("Database save error:", e); }
 }
 
 async function getStoredWemsFromDB() {
@@ -1325,9 +1054,10 @@ async function deleteWemFromDB(id) {
     } catch(e) {}
 }
 
+/* --- ASSET INITIALIZATION & SONGPACK LOADING PIPELINE --- */
+
 async function initAssets() {
     try {
-        detectMobileMode();
         loadingStatus.innerText = "Loading audio & sprites...";
         hitSoundBuf = await decodeAudio(HITSOUND_URL);
         arrowSheet.src = ARROW_PNG_URL;
@@ -1341,19 +1071,27 @@ async function initAssets() {
         };
 
         loadSettingsFromStorage();
+
         loadingStatus.innerText = "Discovering songpacks...";
 
+        // 1. Immediately discover IndexedDB Saved Songpacks
         const savedPacks = await getStoredWemsFromDB();
-        savedPacks.forEach(item => createPackProgressBar(item.id, item.name));
+        savedPacks.forEach(item => {
+            createPackProgressBar(item.id, item.name);
+        });
 
+        // 2. Immediately discover public songpacks from ./songpacks/index.json
         let publicFiles = [];
         try {
             const res = await fetch('./songpacks/index.json');
             if (res.ok) publicFiles = await res.json();
         } catch (e) {}
 
-        publicFiles.forEach(fileName => createPackProgressBar(`public_${fileName}`, fileName));
+        publicFiles.forEach(fileName => {
+            createPackProgressBar(`public_${fileName}`, fileName);
+        });
 
+        // 3. Process DB packs with progress feedback
         for (const item of savedPacks) {
             updatePackProgress(item.id, 20, "Loading...");
             await loadSongpackArchive(item.buffer, item.name, item.id, (pct, status) => {
@@ -1361,12 +1099,14 @@ async function initAssets() {
             });
         }
 
+        // 4. Download & Process public songpacks with live progress bars
         for (const fileName of publicFiles) {
             const packId = `public_${fileName}`;
             try {
                 updatePackProgress(packId, 5, "Downloading...");
                 const arrayBuf = await fetchWithProgress(`./songpacks/${fileName}`, (fetchPct) => {
-                    updatePackProgress(packId, 5 + (fetchPct * 0.65), `${Math.round(fetchPct)}%`);
+                    const scaledPct = 5 + (fetchPct * 0.65);
+                    updatePackProgress(packId, scaledPct, `${Math.round(fetchPct)}%`);
                 });
                 await loadSongpackArchive(arrayBuf, fileName, packId, (pct, status) => {
                     updatePackProgress(packId, pct, status);
@@ -1376,14 +1116,18 @@ async function initAssets() {
             }
         }
 
-        startBtn.innerText = "SELECT SONG TO START";
+        startBtn.innerText = "AWAITING SONG SELECT";
         showToast("Engine Ready");
     } catch(e) {
         console.error("Initialization error:", e);
     } finally {
-        setTimeout(() => loadingScreen.classList.add('hidden'), 600);
+        setTimeout(() => {
+            loadingScreen.classList.add('hidden');
+        }, 600);
     }
 }
+
+/* --- BACKGROUND MEDIA ENGINE --- */
 
 function setBackgroundMedia(fileOrUrl, type) {
     if (!fileOrUrl) {
@@ -1427,6 +1171,8 @@ document.getElementById('bg-clear-btn').onclick = () => {
     showToast("Background Cleared");
 };
 
+/* --- OFFSET METRONOME CALIBRATOR --- */
+
 let calibInterval = null;
 let lastBeatTime = 0;
 let calibTaps = [];
@@ -1453,7 +1199,7 @@ document.getElementById('calib-tap-btn').onclick = () => {
     if (!calibInterval) return;
     const now = performance.now();
     const diff = now - lastBeatTime;
-    const intervalMs = 500;
+    const intervalMs = 500; // 120 BPM
     let offsetDiff = diff > intervalMs / 2 ? diff - intervalMs : diff;
     
     calibTaps.push(offsetDiff);
@@ -1466,6 +1212,8 @@ document.getElementById('calib-tap-btn').onclick = () => {
 };
 
 document.getElementById('calib-close-btn').onclick = () => stopCalibrationMetronome();
+
+/* --- SONGPACK ARCHIVE PARSER --- */
 
 async function loadSongpackArchive(fileData, packName = "songpack.wem", packId = null, onProgress = null) {
     try {
@@ -1506,7 +1254,6 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem", packId =
         if (onProgress) onProgress(90, "Registering...");
 
         const select = document.getElementById('preset-select');
-        const mSelect = document.getElementById('m-preset-select');
         let addedCount = 0;
 
         for (let songKey in songsFound) {
@@ -1520,11 +1267,6 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem", packId =
                 opt.value = uniqueId;
                 opt.innerText = `(${packName}) ${s.name}`;
                 select.appendChild(opt);
-
-                if (mSelect) {
-                    const mOpt = opt.cloneNode(true);
-                    mSelect.appendChild(mOpt);
-                }
                 addedCount++;
             }
         }
@@ -1534,9 +1276,12 @@ async function loadSongpackArchive(fileData, packName = "songpack.wem", packId =
         return addedCount;
     } catch (err) {
         if (onProgress) onProgress(100, "Error");
+        console.error(`Error loading archive ${packName}:`, err);
         return 0;
     }
 }
+
+/* --- SPRITE & RECEPTOR TINTING --- */
 
 function updateTintCache() {
     const lanes = ["LEFT", "DOWN", "UP", "RIGHT"];
@@ -1568,8 +1313,8 @@ function playHitSound() {
 }
 
 function createNoteSplash(x, y, lane) {
-    if (!appSettings.noteSplashes || appSettings.lowPower) return;
-    const particleCount = isMobileMode ? 8 : (appSettings.quality === "High" ? 18 : 10);
+    if (!appSettings.noteSplashes) return;
+    const particleCount = 14;
     for (let i = 0; i < particleCount; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = Math.random() * 6 + 3;
@@ -1578,11 +1323,11 @@ function createNoteSplash(x, y, lane) {
             y: y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
-            radius: Math.random() * 6 + 3,
+            radius: Math.random() * 8 + 4,
             color: colors[lane],
             alpha: 1.0,
             life: 1.0,
-            decay: Math.random() * 0.05 + 0.04
+            decay: Math.random() * 0.04 + 0.03
         });
     }
 }
@@ -1647,82 +1392,11 @@ function parseChart(json) {
     updateStartBtn();
 }
 
-/* ==========================================================================
-   NOTE STYLE RENDERING SUPPORT (ARROWS, TRIANGLES, CIRCLES, SQUARES)
-   ========================================================================== */
+/* --- CANVAS RENDERING PIPELINE --- */
 
-function drawStyledShape(ctx, x, y, size, lane, style, isPressed) {
+function drawHoldTail(ctx, x, yHead, yEnd, size, lane, isHolding) {
     const cx = x + size / 2;
-    const cy = y + size / 2;
-    const r = size * 0.42;
-
-    ctx.save();
-    ctx.fillStyle = colors[lane];
-    ctx.strokeStyle = colors[lane];
-    ctx.lineWidth = Math.max(3, size * 0.06);
-
-    if (style === "Circles") {
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        if (isPressed) {
-            ctx.fill();
-            ctx.shadowColor = colors[lane];
-            ctx.shadowBlur = 15;
-            ctx.stroke();
-        } else {
-            ctx.globalAlpha = 0.85;
-            ctx.stroke();
-            ctx.globalAlpha = 0.25;
-            ctx.fill();
-        }
-    } else if (style === "Squares") {
-        const sqSize = r * 1.6;
-        const topX = cx - sqSize / 2;
-        const topY = cy - sqSize / 2;
-        
-        if (isPressed) {
-            ctx.fillRect(topX, topY, sqSize, sqSize);
-            ctx.shadowColor = colors[lane];
-            ctx.shadowBlur = 15;
-            ctx.strokeRect(topX, topY, sqSize, sqSize);
-        } else {
-            ctx.globalAlpha = 0.85;
-            ctx.strokeRect(topX, topY, sqSize, sqSize);
-            ctx.globalAlpha = 0.25;
-            ctx.fillRect(topX, topY, sqSize, sqSize);
-        }
-    } else if (style === "Triangles") {
-        // Angles for Triangle orientations: Left (◀), Down (▼), Up (▲), Right (▶)
-        const angles = [Math.PI, Math.PI / 2, -Math.PI / 2, 0];
-        const angle = angles[lane];
-
-        ctx.translate(cx, cy);
-        ctx.rotate(angle);
-        ctx.beginPath();
-        ctx.moveTo(r, 0);
-        ctx.lineTo(-r * 0.7, -r * 0.85);
-        ctx.lineTo(-r * 0.7, r * 0.85);
-        ctx.closePath();
-
-        if (isPressed) {
-            ctx.fill();
-            ctx.shadowColor = colors[lane];
-            ctx.shadowBlur = 15;
-            ctx.stroke();
-        } else {
-            ctx.globalAlpha = 0.85;
-            ctx.stroke();
-            ctx.globalAlpha = 0.25;
-            ctx.fill();
-        }
-    }
-    ctx.restore();
-}
-
-function drawHoldTail(ctx, x, yHead, yEnd, size, lane, isHolding, activeDownscroll) {
-    const cx = x + size / 2;
-    const style = appSettings.noteStyle || "Arrows";
-    const width = isMobileMode ? (style === "Arrows" ? 14 : 18) : 18;
+    const width = 18;
     const startY = Math.min(yHead, yEnd);
     const endY = Math.max(yHead, yEnd);
     const height = endY - startY;
@@ -1735,47 +1409,24 @@ function drawHoldTail(ctx, x, yHead, yEnd, size, lane, isHolding, activeDownscro
     ctx.fillRect(cx - width / 2, startY, width, height);
 
     ctx.beginPath();
-    ctx.arc(cx, activeDownscroll ? startY : endY, width / 2, 0, Math.PI * 2);
+    ctx.arc(cx, appSettings.downscroll ? startY : endY, width / 2, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 }
 
 function drawReceptor(ctx, x, y, size, lane, isPressed) {
-    const style = appSettings.noteStyle || "Arrows";
-
-    if (style !== "Arrows") {
-        drawStyledShape(ctx, x, y, size, lane, style, isPressed);
-        return;
-    }
-
     if (receptorCache[lane]) {
         const sprite = receptorCache[lane];
         const scale = size / sprite.width;
         ctx.save();
         ctx.globalAlpha = isPressed ? 1.0 : 0.4;
-        
-        if (isPressed) {
-            ctx.shadowColor = colors[lane];
-            ctx.shadowBlur = 20;
-            ctx.translate(x + size / 2, y + size / 2);
-            ctx.scale(1.08, 1.08);
-            ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
-        } else {
-            ctx.filter = 'grayscale(100%)';
-            ctx.drawImage(sprite, x, y, sprite.width * scale, sprite.height * scale);
-        }
+        if (!isPressed) ctx.filter = 'grayscale(100%)';
+        ctx.drawImage(sprite, x, y, sprite.width * scale, sprite.height * scale);
         ctx.restore();
     }
 }
 
 function drawNote(ctx, x, y, size, lane, isPlayer) {
-    const style = appSettings.noteStyle || "Arrows";
-
-    if (style !== "Arrows") {
-        drawStyledShape(ctx, x, y, size, lane, style, true);
-        return;
-    }
-
     if (tintCache[lane]) {
         const sprite = tintCache[lane];
         const scale = size / sprite.width;
@@ -1786,160 +1437,7 @@ function drawNote(ctx, x, y, size, lane, isPlayer) {
     }
 }
 
-/* ==========================================================================
-   RECEPTOR TOUCH & SMOOTH SLIDE INPUT SYSTEM
-   ========================================================================== */
-
-const activePointers = new Map(); // Pointer ID -> Lane Index (0-3)
-
-function handleLanePress(lane) {
-    if (lane < 0 || lane > 3) return;
-    if (keyPressedState[lane]) return; // Prevent duplicate trigger
-
-    keyPressedState[lane] = true;
-
-    if (isPlaying && !appSettings.botplay) {
-        const note = activeNotes.find(n => n.isPlayer && !n.hit && !n.missed && n.lane === lane && Math.abs(n.time - songTime) < 160);
-        if (note) { 
-            const diff = note.time - songTime;
-            note.hit = true; 
-            if (note.holdLength > 0) note.holding = true;
-            health = Math.min(1, health + 0.02); 
-            score += 100; 
-            combo++; 
-            playHitSound();
-
-            let px = canvas.width / 2;
-            let py = canvas.height - 120;
-
-            if (receptorHitboxes[lane]) {
-                px = receptorHitboxes[lane].x + receptorHitboxes[lane].width / 2;
-                py = receptorHitboxes[lane].y + receptorHitboxes[lane].height / 2;
-            }
-
-            triggerRating(diff, px, py, lane);
-        } else if (!appSettings.ghostTapping) { 
-            health -= 0.04; 
-            combo = 0; 
-            totalMisses++;
-        }
-    }
-}
-
-function handleLaneRelease(lane) {
-    if (lane < 0 || lane > 3) return;
-
-    // Verify if any other active pointer is still holding this lane
-    let stillHeld = false;
-    for (let assignedLane of activePointers.values()) {
-        if (assignedLane === lane) {
-            stillHeld = true;
-            break;
-        }
-    }
-
-    if (!stillHeld) {
-        keyPressedState[lane] = false;
-    }
-}
-
-function getLaneAtCoordinates(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const canvasX = (clientX - rect.left) * (canvas.width / rect.width);
-    const canvasY = (clientY - rect.top) * (canvas.height / rect.height);
-
-    for (let i = 0; i < receptorHitboxes.length; i++) {
-        const box = receptorHitboxes[i];
-        if (
-            canvasX >= box.x &&
-            canvasX <= box.x + box.width &&
-            canvasY >= box.y &&
-            canvasY <= box.y + box.height
-        ) {
-            return box.lane;
-        }
-    }
-    return -1;
-}
-
-function updatePointerPosition(pointerId, clientX, clientY) {
-    const newLane = getLaneAtCoordinates(clientX, clientY);
-    const oldLane = activePointers.get(pointerId);
-
-    if (oldLane !== newLane) {
-        if (oldLane !== undefined && oldLane !== -1) {
-            activePointers.delete(pointerId);
-            handleLaneRelease(oldLane);
-        }
-
-        if (newLane !== -1) {
-            activePointers.set(pointerId, newLane);
-            handleLanePress(newLane);
-        }
-    }
-}
-
-function clearAllTouches() {
-    activePointers.clear();
-    keyPressedState = [false, false, false, false];
-}
-
-// Touch Event Listeners directly attached to Stage / Canvas
-canvas.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
-    updatePointerPosition(e.pointerId, e.clientX, e.clientY);
-});
-
-canvas.addEventListener('pointermove', (e) => {
-    e.preventDefault();
-    if (activePointers.has(e.pointerId)) {
-        updatePointerPosition(e.pointerId, e.clientX, e.clientY);
-    }
-});
-
-canvas.addEventListener('pointerup', (e) => {
-    e.preventDefault();
-    const oldLane = activePointers.get(e.pointerId);
-    activePointers.delete(e.pointerId);
-    if (oldLane !== undefined && oldLane !== -1) {
-        handleLaneRelease(oldLane);
-    }
-});
-
-canvas.addEventListener('pointercancel', (e) => {
-    e.preventDefault();
-    const oldLane = activePointers.get(e.pointerId);
-    activePointers.delete(e.pointerId);
-    if (oldLane !== undefined && oldLane !== -1) {
-        handleLaneRelease(oldLane);
-    }
-});
-
-// Clear active touches on window blur or page hide
-window.addEventListener('blur', clearAllTouches);
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearAllTouches();
-});
-window.addEventListener('orientationchange', clearAllTouches);
-
-function setupNoteStyleListeners() {
-    const noteStyleSel = document.getElementById('note-style-select');
-    const mNoteStyleSel = document.getElementById('m-note-style-select');
-
-    const handleStyleChange = (e) => {
-        const val = e.target.value;
-        appSettings.noteStyle = val;
-        if (noteStyleSel) noteStyleSel.value = val;
-        if (mNoteStyleSel) mNoteStyleSel.value = val;
-        saveSettingsToStorage();
-    };
-
-    if (noteStyleSel) noteStyleSel.onchange = handleStyleChange;
-    if (mNoteStyleSel) mNoteStyleSel.onchange = handleStyleChange;
-}
-
-setupNoteStyleListeners();
+/* --- EVENT LISTENERS & UI INPUT BINDINGS --- */
 
 document.getElementById('vol-master').oninput = (e) => {
     appSettings.masterVolume = Math.round(e.target.value * 100);
@@ -1962,24 +1460,31 @@ document.getElementById('vol-hit').oninput = (e) => {
     saveSettingsToStorage();
 };
 
-function bindSpeedAndOffsetInputs(sliderId, mSliderId, prop, isFloat = true) {
-    const slider = document.getElementById(sliderId);
-    const mSlider = document.getElementById(mSliderId);
+document.getElementById('speed-slider').oninput = (e) => {
+    appSettings.scrollSpeed = parseFloat(e.target.value);
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
 
-    const handler = (e) => {
-        const val = isFloat ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
-        appSettings[prop] = val;
-        applySettingsToEngine();
-        saveSettingsToStorage();
-    };
+document.getElementById('playspeed-slider').oninput = (e) => {
+    const newSpeed = parseFloat(e.target.value);
+    appSettings.playbackSpeed = newSpeed;
+    if (isPlaying && !isPaused) {
+        const currentSongTime = (audioCtx.currentTime - startTime) * 1000 * newSpeed;
+        startTime = audioCtx.currentTime - (currentSongTime / 1000 / newSpeed);
+        if (instSource) instSource.playbackRate.setValueAtTime(newSpeed, audioCtx.currentTime);
+        if (vocSource) vocSource.playbackRate.setValueAtTime(newSpeed, audioCtx.currentTime);
+        if (currentBgType === 'video') bgVideo.playbackRate = newSpeed;
+    }
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
 
-    if (slider) slider.oninput = handler;
-    if (mSlider) mSlider.oninput = handler;
-}
-
-bindSpeedAndOffsetInputs('speed-slider', 'm-speed-slider', 'scrollSpeed', true);
-bindSpeedAndOffsetInputs('playspeed-slider', 'm-playspeed-slider', 'playbackSpeed', true);
-bindSpeedAndOffsetInputs('offset-slider', 'm-offset-slider', 'songOffset', false);
+document.getElementById('offset-slider').oninput = (e) => {
+    appSettings.songOffset = parseInt(e.target.value, 10);
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
 
 document.getElementById('scroll-toggle').onclick = () => {
     appSettings.downscroll = !appSettings.downscroll;
@@ -1993,15 +1498,13 @@ document.getElementById('middle-toggle').onclick = () => {
     saveSettingsToStorage();
 };
 
-document.getElementById('bot-toggle').onclick = 
-document.getElementById('m-bot-toggle').onclick = () => {
+document.getElementById('bot-toggle').onclick = () => {
     appSettings.botplay = !appSettings.botplay;
     applySettingsToEngine();
     saveSettingsToStorage();
 };
 
-document.getElementById('ghost-toggle').onclick = 
-document.getElementById('m-ghost-toggle').onclick = () => {
+document.getElementById('ghost-toggle').onclick = () => {
     appSettings.ghostTapping = !appSettings.ghostTapping;
     applySettingsToEngine();
     saveSettingsToStorage();
@@ -2034,13 +1537,10 @@ document.getElementById('songpack-up').onchange = async (e) => {
     setTimeout(() => loadingScreen.classList.add('hidden'), 500);
 };
 
-async function handleSongSelectChange(val) {
+document.getElementById('preset-select').onchange = async (e) => {
+    const val = e.target.value;
     if (!val) return;
     
-    if (audioCtx.state === 'suspended') {
-        await audioCtx.resume();
-    }
-
     if (BUILT_IN_PRESETS[val]) {
         showToast("Loading Track...");
         const p = BUILT_IN_PRESETS[val];
@@ -2048,9 +1548,8 @@ async function handleSongSelectChange(val) {
         vocBuf = p.voc ? await decodeAudio(p.voc) : null;
         parseChart(await fetch(p.chart).then(r => r.json()));
         showToast("Preset Loaded");
-        document.getElementById('mobile-status-tag').innerText = p.name;
     } else if (importedPackSongs[val]) {
-        showToast("Loading Track...");
+        showToast("Loading Songpack Track...");
         const p = importedPackSongs[val];
         instBuf = await decodeAudio(await p.inst.async("arraybuffer"));
         vocBuf = p.voc ? await decodeAudio(await p.voc.async("arraybuffer")) : null;
@@ -2061,12 +1560,8 @@ async function handleSongSelectChange(val) {
             setBackgroundMedia(blob, p.bgType);
         }
         showToast("Track Loaded");
-        document.getElementById('mobile-status-tag').innerText = p.name;
     }
-}
-
-document.getElementById('preset-select').onchange = (e) => handleSongSelectChange(e.target.value);
-document.getElementById('m-preset-select').onchange = (e) => handleSongSelectChange(e.target.value);
+};
 
 document.getElementById('delete-preset-btn').onclick = async () => {
     const select = document.getElementById('preset-select');
@@ -2080,17 +1575,13 @@ document.getElementById('delete-preset-btn').onclick = async () => {
         await deleteWemFromDB(songData.packId);
     }
     delete importedPackSongs[val];
-    
-    [select, document.getElementById('m-preset-select')].forEach(sel => {
-        if (!sel) return;
-        const opt = sel.querySelector(`option[value="${val}"]`);
-        if (opt) sel.removeChild(opt);
-        sel.value = "";
-    });
-
+    const opt = select.querySelector(`option[value="${val}"]`);
+    if (opt) select.removeChild(opt);
+    select.value = "";
     showToast("Songpack Deleted");
 };
 
+// Manual Imports
 document.getElementById('inst-up').onchange = async (e) => {
     if (!e.target.files[0]) return;
     showToast("Decoding Instrumental...");
@@ -2118,46 +1609,12 @@ document.getElementById('chart-up').onchange = (e) => {
     reader.readAsText(e.target.files[0]);
 };
 
-const mobileDrawer = document.getElementById('mobile-drawer');
-const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-const mobileDrawerClose = document.getElementById('mobile-drawer-close');
-const mobileQuickSettingsBtn = document.getElementById('mobile-quick-settings-btn');
-const mobilePauseBtn = document.getElementById('mobile-pause-btn');
-
-function openMobileDrawer() {
-    if (isPlaying && !isPaused) {
-        pauseGame();
-    }
-    mobileDrawer.classList.add('open');
-}
-
-function closeMobileDrawer() { mobileDrawer.classList.remove('open'); }
-
-mobileMenuBtn.onclick = openMobileDrawer;
-mobileQuickSettingsBtn.onclick = openMobileDrawer;
-mobileDrawerClose.onclick = closeMobileDrawer;
-
-mobileDrawer.onclick = (e) => {
-    if (e.target === mobileDrawer) closeMobileDrawer();
-};
-
-mobilePauseBtn.onclick = () => {
-    if (isPlaying) {
-        if (isPaused) resumeGameWithCountdown();
-        else pauseGame();
-    }
-};
+/* --- CORE GAME LOOP & STATE CONTROL --- */
 
 async function start() {
     if (!instBuf) return;
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
     
-    if (audioCtx.state === 'suspended') {
-        await audioCtx.resume();
-    }
-    
-    detectMobileMode();
-    resizeCanvas();
-
     isPlaying = true; 
     isPaused = false; 
     health = 0.5; 
@@ -2165,7 +1622,6 @@ async function start() {
     combo = 0; 
     totalMisses = 0;
     splashes = [];
-    clearAllTouches();
     
     activeNotes = notes.map(n => ({...n, hit: false, missed: false, holding: false, holdEnded: false}));
     
@@ -2185,7 +1641,7 @@ async function start() {
     instSource.start(0); 
     if (vocSource) vocSource.start(0);
 
-    if (currentBgType === 'video' && !isMobileMode) {
+    if (currentBgType === 'video') {
         bgVideo.currentTime = 0;
         bgVideo.playbackRate = appSettings.playbackSpeed;
         bgVideo.play().catch(e => {});
@@ -2194,30 +1650,22 @@ async function start() {
     document.body.classList.add('playing-active');
     startScreen.classList.add('hidden');
     pauseScreen.classList.add('hidden');
-    mobilePauseBtn.style.display = "grid";
-    closeMobileDrawer();
-
     requestAnimationFrame(loop);
 }
 
 function stop() {
     isPlaying = false;
     isPaused = false;
-    isCountingDown = false;
-    clearAllTouches();
     document.body.classList.remove('playing-active');
-    mobilePauseBtn.style.display = "none";
     try { if(instSource) instSource.stop(); if(vocSource) vocSource.stop(); } catch(e){}
     if (currentBgType === 'video') bgVideo.pause();
     pauseScreen.classList.add('hidden');
-    countdownScreen.classList.add('hidden');
     startScreen.classList.remove('hidden');
 }
 
 function pauseGame() {
-    if (!isPlaying || isPaused || isCountingDown) return;
+    if (!isPlaying || isPaused) return;
     isPaused = true;
-    clearAllTouches();
     document.body.classList.remove('playing-active');
     pausedAt = (audioCtx.currentTime - startTime) * appSettings.playbackSpeed;
     try { if (instSource) instSource.stop(); } catch(e) {}
@@ -2228,32 +1676,8 @@ function pauseGame() {
     pauseScreen.classList.remove('hidden');
 }
 
-function resumeGameWithCountdown() {
-    if (!isPlaying || !isPaused || isCountingDown) return;
-    pauseScreen.classList.add('hidden');
-    isCountingDown = true;
-    countdownScreen.classList.remove('hidden');
-
-    let count = 3;
-    countdownText.innerText = count;
-
-    const timer = setInterval(() => {
-        count--;
-        if (count > 0) {
-            countdownText.innerText = count;
-            countdownText.style.animation = 'none';
-            void countdownText.offsetWidth; // Trigger reflow
-            countdownText.style.animation = 'popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
-        } else {
-            clearInterval(timer);
-            countdownScreen.classList.add('hidden');
-            isCountingDown = false;
-            executeResume();
-        }
-    }, 1000);
-}
-
-function executeResume() {
+function resumeGame() {
+    if (!isPlaying || !isPaused) return;
     instSource = audioCtx.createBufferSource();
     instSource.buffer = instBuf;
     instSource.playbackRate.value = appSettings.playbackSpeed;
@@ -2267,13 +1691,14 @@ function executeResume() {
     startTime = audioCtx.currentTime - (pausedAt / appSettings.playbackSpeed);
     instSource.start(0, pausedAt);
     if (vocSource) vocSource.start(0, pausedAt);
-    if (currentBgType === 'video' && !isMobileMode) {
+    if (currentBgType === 'video') {
         bgVideo.currentTime = Math.max(0, pausedAt);
         bgVideo.playbackRate = appSettings.playbackSpeed;
         bgVideo.play().catch(e => {});
     }
     isPaused = false;
     document.body.classList.add('playing-active');
+    pauseScreen.classList.add('hidden');
     requestAnimationFrame(loop);
 }
 
@@ -2284,20 +1709,15 @@ function updatePauseMenuUI() {
 }
 
 function triggerPauseAction(action) {
-    if (action === 'resume') resumeGameWithCountdown();
+    if (action === 'resume') resumeGame();
     else if (action === 'restart') { stop(); start(); }
     else if (action === 'end') stop();
 }
 
 pauseBtns.forEach((btn, idx) => {
     btn.onmouseenter = () => { pauseSelectedIndex = idx; updatePauseMenuUI(); };
-    btn.onclick = (e) => {
-        const action = btn.getAttribute('data-action');
-        if (action) triggerPauseAction(action);
-    };
+    btn.onclick = () => triggerPauseAction(btn.getAttribute('data-action'));
 });
-
-/* --- RENDER & GAMEPLAY LOOP --- */
 
 function loop() {
     if (!isPlaying || isPaused) return;
@@ -2305,71 +1725,25 @@ function loop() {
     const rawTime = (audioCtx.currentTime - startTime) * 1000 * appSettings.playbackSpeed;
     songTime = rawTime - appSettings.songOffset;
 
-    // Clean Dark Background
-    ctx.fillStyle = '#08090d'; 
+    ctx.fillStyle = '#050608'; 
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Desktop Media Backgrounds
-    if (!isMobileMode) {
-        ctx.save();
-        ctx.globalAlpha = (appSettings.backgroundOpacity ?? 100) / 100;
-        if (currentBgType === 'image' && bgImage.complete && bgImage.naturalWidth !== 0) {
-            ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
-        } else if (currentBgType === 'video' && bgVideo.readyState >= 2) {
-            ctx.drawImage(bgVideo, 0, 0, canvas.width, canvas.height);
-        }
-        ctx.restore();
+    // Render Background Image or Video with Opacity Support
+    ctx.save();
+    ctx.globalAlpha = (appSettings.backgroundOpacity ?? 100) / 100;
+    if (currentBgType === 'image' && bgImage.complete && bgImage.naturalWidth !== 0) {
+        ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+    } else if (currentBgType === 'video' && bgVideo.readyState >= 2) {
+        ctx.drawImage(bgVideo, 0, 0, canvas.width, canvas.height);
     }
+    ctx.restore();
 
-    // Mobile / Desktop Layout & Receptor Positions
-    const activeDownscroll = isMobileMode ? true : appSettings.downscroll;
-    
-    let noteSize, laneSpacing, playerX, opponentX, sY;
-
-    if (isMobileMode) {
-        const usableWidth = canvas.width;
-        noteSize = Math.min(80, Math.floor(usableWidth / 4.8));
-        laneSpacing = Math.floor(usableWidth / 4);
-        const totalLanesWidth = laneSpacing * 4;
-        const startX = (usableWidth - totalLanesWidth) / 2 + (laneSpacing - noteSize) / 2;
-        
-        playerX = startX;
-        sY = canvas.height - 120; // Receptors near bottom touch targets
-    } else {
-        noteSize = 100;
-        laneSpacing = 110;
-        playerX = appSettings.middlescroll ? (canvas.width / 2 - 220) : (canvas.width - 500);
-        opponentX = 140;
-        sY = activeDownscroll ? (canvas.height - 120) : 100;
-    }
-
-    // Cache Receptor Touch Target Hitboxes
-    receptorHitboxes = [];
-    const hitBoxPaddingY = isMobileMode ? 60 : 20;
-
-    for (let lane = 0; lane < 4; lane++) {
-        const x = playerX + (lane * laneSpacing);
-        let touchX = x;
-        let touchW = noteSize;
-
-        // Expand hitboxes horizontally on mobile to cover full screen width seamlessly
-        if (isMobileMode) {
-            touchX = lane * (canvas.width / 4);
-            touchW = canvas.width / 4;
-        }
-
-        receptorHitboxes.push({
-            lane: lane,
-            x: touchX,
-            y: Math.max(0, sY - hitBoxPaddingY),
-            width: touchW,
-            height: noteSize + (hitBoxPaddingY * 2)
-        });
-    }
+    const sY = appSettings.downscroll ? 600 : 100;
+    const playerX = appSettings.middlescroll ? 465 : 740;
+    const opponentX = 140;
 
     opponentPressedState = [false, false, false, false];
 
-    // Process & Render Notes
     activeNotes.forEach(n => {
         if (n.holdLength > 0 && n.holding) {
             if (n.isPlayer && !appSettings.botplay && !keyPressedState[n.lane]) {
@@ -2391,7 +1765,7 @@ function loop() {
         if (isDone) return;
 
         const diff = n.time - songTime;
-        const y = activeDownscroll ? sY - (diff * appSettings.scrollSpeed) : sY + (diff * appSettings.scrollSpeed);
+        const y = appSettings.downscroll ? sY - (diff * appSettings.scrollSpeed) : sY + (diff * appSettings.scrollSpeed);
 
         if (!n.hit && diff < -150) { 
             n.missed = true; 
@@ -2407,8 +1781,8 @@ function loop() {
             if (n.holdLength > 0) n.holding = true;
             playHitSound(); 
             combo++; 
-            const px = playerX + (n.lane * laneSpacing) + (noteSize / 2);
-            const py = sY + (noteSize / 2);
+            const px = playerX + (n.lane * 110) + 50;
+            const py = sY + 50;
             triggerRating(0, px, py, n.lane); 
         }
         if (!n.isPlayer && !n.hit && diff <= 0) { 
@@ -2417,138 +1791,107 @@ function loop() {
             opponentPressedState[n.lane] = true; 
         }
 
-        if (!n.isPlayer && (isMobileMode || appSettings.middlescroll)) return;
+        if (!n.isPlayer && appSettings.middlescroll) return;
 
-        const noteX = (n.isPlayer ? playerX : opponentX) + (n.lane * laneSpacing);
+        const noteX = (n.isPlayer ? playerX : opponentX) + (n.lane * 110);
 
         if (n.holdLength > 0) {
             const diffEnd = (n.time + n.holdLength) - songTime;
-            const yEnd = activeDownscroll ? sY - (diffEnd * appSettings.scrollSpeed) : sY + (diffEnd * appSettings.scrollSpeed);
+            const yEnd = appSettings.downscroll ? sY - (diffEnd * appSettings.scrollSpeed) : sY + (diffEnd * appSettings.scrollSpeed);
             let yHead = y;
             if (n.holding) yHead = sY;
-            drawHoldTail(ctx, noteX, yHead, yEnd, noteSize, n.lane, n.holding, activeDownscroll);
+            drawHoldTail(ctx, noteX, yHead, yEnd, 100, n.lane, n.holding);
         }
 
-        if (!n.hit && (y >= -100 && y <= canvas.height + 100)) {
-            drawNote(ctx, noteX, y, noteSize, n.lane, n.isPlayer);
+        if (!n.hit && (y >= -100 && y <= 820)) {
+            drawNote(ctx, noteX, y, 100, n.lane, n.isPlayer);
         }
     });
 
-    // Render Player Receptors (Touch Targets) & Opponent Receptors
-    const receptorCount = isMobileMode ? 4 : 8;
-    for (let i = 0; i < receptorCount; i++) {
+    for (let i = 0; i < 8; i++) {
         const lane = i % 4;
-        const isPlayer = isMobileMode ? true : (i >= 4);
+        const isPlayer = i >= 4;
         if (!isPlayer && appSettings.middlescroll) continue;
-        const x = (isPlayer ? playerX : opponentX) + (lane * laneSpacing);
+        const x = (isPlayer ? playerX : opponentX) + (lane * 110);
         const pressed = isPlayer ? keyPressedState[lane] : opponentPressedState[lane];
-        drawReceptor(ctx, x, sY, noteSize, lane, pressed);
+        drawReceptor(ctx, x, sY, 100, lane, pressed);
     }
 
+    // Render Note Splashes Particles
     updateAndDrawSplashes(ctx);
 
-    // COMPACT MOBILE & DESKTOP HUD
-    ctx.save();
-    if (isMobileMode) {
-        // Compact Mobile HUD Header
-        const hudY = 24;
-        ctx.fillStyle = "rgba(10, 12, 18, 0.85)";
-        ctx.strokeStyle = "rgba(141, 92, 255, 0.3)";
-        ctx.lineWidth = 1;
+    // Miss Counter HUD Display
+    const missX = appSettings.middlescroll ? 180 : canvas.width / 2;
+    const missY = appSettings.downscroll ? 200 : 520;
 
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(10, 12, 18, 0.85)";
+    ctx.strokeStyle = totalMisses > 0 ? "rgba(249, 57, 63, 0.8)" : "rgba(56, 239, 125, 0.8)";
+    ctx.lineWidth = 2;
+    
+    if (ctx.roundRect) {
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(12, hudY - 14, canvas.width - 24, 38, 10);
-        else ctx.fillRect(12, hudY - 14, canvas.width - 24, 38);
+        ctx.roundRect(missX - 60, missY - 24, 120, 48, 10);
         ctx.fill();
         ctx.stroke();
-
-        ctx.font = "bold 12px JetBrains Mono";
-        ctx.fillStyle = "#fff";
-        ctx.textAlign = "left";
-        ctx.fillText(`SCORE: ${score}`, 24, hudY + 10);
-
-        ctx.textAlign = "center";
-        ctx.fillStyle = totalMisses > 0 ? "#f9393f" : "#38ef7d";
-        ctx.fillText(`MISS: ${totalMisses}`, canvas.width / 2, hudY + 10);
-
-        ctx.textAlign = "right";
-        ctx.fillStyle = "var(--accent-cyan)";
-        ctx.fillText(`COMBO: ${combo}`, canvas.width - 24, hudY + 10);
-
-        // Compact Mobile Health Bar
-        ctx.fillStyle = '#10131e'; 
-        ctx.fillRect(12, hudY + 28, canvas.width - 24, 6);
-        ctx.fillStyle = health > 0.25 ? '#38ef7d' : '#f9393f'; 
-        ctx.fillRect(12, hudY + 28, (canvas.width - 24) * health, 6);
     } else {
-        // Standard Desktop HUD
-        const missX = appSettings.middlescroll ? 180 : canvas.width / 2;
-        const missY = activeDownscroll ? 200 : 520;
-
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "rgba(10, 12, 18, 0.85)";
-        ctx.strokeStyle = totalMisses > 0 ? "rgba(249, 57, 63, 0.8)" : "rgba(56, 239, 125, 0.8)";
-        ctx.lineWidth = 2;
-        
-        if (ctx.roundRect) {
-            ctx.beginPath();
-            ctx.roundRect(missX - 60, missY - 24, 120, 48, 10);
-            ctx.fill();
-            ctx.stroke();
-        } else {
-            ctx.fillRect(missX - 60, missY - 24, 120, 48);
-            ctx.strokeRect(missX - 60, missY - 24, 120, 48);
-        }
-
-        ctx.font = "bold 10px Outfit";
-        ctx.fillStyle = "#8d94a8";
-        ctx.fillText("MISSES", missX, missY - 10);
-
-        ctx.font = "bold 20px JetBrains Mono";
-        ctx.fillStyle = totalMisses > 0 ? "#f9393f" : "#38ef7d";
-        ctx.fillText(totalMisses, missX, missY + 10);
-
-        // Health Bar Rendering
-        ctx.fillStyle = '#10131e'; 
-        ctx.fillRect(340, 680, 600, 14);
-        ctx.fillStyle = health > 0.25 ? '#38ef7d' : '#f9393f'; 
-        ctx.fillRect(340 + (600 * (1 - health)), 680, 600 * health, 14);
+        ctx.fillRect(missX - 60, missY - 24, 120, 48);
+        ctx.strokeRect(missX - 60, missY - 24, 120, 48);
     }
+
+    ctx.font = "bold 10px Outfit";
+    ctx.fillStyle = "#8d94a8";
+    ctx.fillText("MISSES", missX, missY - 10);
+
+    ctx.font = "bold 20px JetBrains Mono";
+    ctx.fillStyle = totalMisses > 0 ? "#f9393f" : "#38ef7d";
+    ctx.fillText(totalMisses, missX, missY + 10);
     ctx.restore();
 
     // Rating & Combo Popup
-    if (comboUI.alpha > 0 || combo > 0) {
-        ctx.save();
-        const uiX = canvas.width / 2;
-        const uiY = isMobileMode ? 140 : (canvas.height / 2 - 50);
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
+    ctx.save();
+    const uiX = canvas.width / 2;
+    const uiY = canvas.height / 2 - 50;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
 
-        if (combo > 0) {
-            ctx.fillStyle = comboUI.isFC ? "#ffd700" : "#ffffff";
-            ctx.font = isMobileMode ? "bold 28px Outfit" : "bold 36px Outfit";
-            ctx.fillText(combo, uiX, uiY + 30);
-        }
-
-        if (comboUI.alpha > 0) {
-            ctx.globalAlpha = comboUI.alpha;
-            comboUI.yOffset -= 1.5; 
-            if (comboUI.scale > 1.0) comboUI.scale -= 0.05;
-            comboUI.alpha -= 0.018; 
-            ctx.fillStyle = "#ffffff";
-            ctx.font = `italic bold ${ (isMobileMode ? 32 : 45) * comboUI.scale}px Outfit`;
-            ctx.fillText(comboUI.rating.toUpperCase(), uiX, uiY + comboUI.yOffset);
-        }
-        ctx.restore();
+    if (combo > 0) {
+        ctx.fillStyle = comboUI.isFC ? "#ffd700" : "#ffffff";
+        ctx.font = "bold 36px Outfit";
+        ctx.fillText(combo, uiX, uiY + 50);
+        
+        ctx.font = "bold 12px Outfit";
+        ctx.fillStyle = "rgba(255,255,255,0.6)";
+        ctx.fillText("COMBO", uiX, uiY + 75);
     }
 
+    if (comboUI.alpha > 0) {
+        ctx.globalAlpha = comboUI.alpha;
+        comboUI.yOffset -= 1.5; 
+        if (comboUI.scale > 1.0) comboUI.scale -= 0.05;
+        comboUI.alpha -= 0.018; 
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `italic bold ${45 * comboUI.scale}px Outfit`;
+        ctx.fillText(comboUI.rating.toUpperCase(), uiX, uiY + comboUI.yOffset);
+    }
+    ctx.restore();
+
+    // Health Bar Rendering
+    ctx.fillStyle = '#10131e'; 
+    ctx.fillRect(340, 680, 600, 14);
+    ctx.fillStyle = health > 0.25 ? '#38ef7d' : '#f9393f'; 
+    ctx.fillRect(340 + (600 * (1 - health)), 680, 600 * health, 14);
+    
     if (health <= 0) stop();
     requestAnimationFrame(loop);
 }
 
+/* --- KEYBOARD HANDLING --- */
+
 window.onkeydown = (e) => {
-    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+    if (document.activeElement.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
 
     if (isPaused) {
@@ -2566,9 +1909,7 @@ window.onkeydown = (e) => {
         }
         if (k === 'enter' || k === ' ') {
             e.preventDefault();
-            const action = pauseBtns[pauseSelectedIndex].getAttribute('data-action');
-            if (action) triggerPauseAction(action);
-            else if (pauseBtns[pauseSelectedIndex].href) window.location.href = pauseBtns[pauseSelectedIndex].href;
+            triggerPauseAction(pauseBtns[pauseSelectedIndex].getAttribute('data-action'));
             return;
         }
         return;
@@ -2597,18 +1938,45 @@ window.onkeydown = (e) => {
     let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.indexOf(k);
 
     if (lane !== -1) {
-        handleLanePress(lane);
+        keyPressedState[lane] = true;
+        if (isPlaying && !appSettings.botplay) {
+            const note = activeNotes.find(n => n.isPlayer && !n.hit && !n.missed && n.lane === lane && Math.abs(n.time - songTime) < 160);
+            if (note) { 
+                const diff = note.time - songTime;
+                note.hit = true; 
+                if (note.holdLength > 0) note.holding = true;
+                health = Math.min(1, health + 0.02); 
+                score += 100; 
+                combo++; 
+                playHitSound();
+
+                const playerX = appSettings.middlescroll ? 465 : 740;
+                const sY = appSettings.downscroll ? 600 : 100;
+                const px = playerX + (lane * 110) + 50;
+                const py = sY + 50;
+
+                triggerRating(diff, px, py, lane);
+            } else if (!appSettings.ghostTapping) { 
+                health -= 0.04; 
+                combo = 0; 
+                totalMisses++;
+            }
+        }
     }
 };
 
 window.onkeyup = (e) => {
-    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+    if (document.activeElement.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
     const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
     let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.indexOf(k);
-    if (lane !== -1) {
-        handleLaneRelease(lane);
-    }
+    if (lane !== -1) keyPressedState[lane] = false;
+};
+
+// Sidebar Responsive Toggle
+const sidebar = document.getElementById('sidebar');
+document.getElementById('sidebar-toggle-btn').onclick = () => {
+    sidebar.classList.toggle('open');
 };
 
 startBtn.onclick = start;
