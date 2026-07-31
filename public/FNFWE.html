@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- iOS Web App Metadata -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FNF Engine">
+    <meta name="theme-color" content="#08090d">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+
+    <title>FNF Web Engine 1.0</title>
+    <link rel="icon" type="image/png" href="/FNFWE.png">
+    <link rel="apple-touch-icon" href="/FNFWE.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #08090d;
+            --bg-panel: rgba(14, 16, 24, 0.92);
+            --bg-card: rgba(22, 25, 38, 0.75);
+            --bg-input: #10131e;
+            
+            --accent-purple: #8d5cff;
+            --accent-cyan: #00d2ff;
+            --accent-magenta: #f9393f;
+            --accent-green: #38ef7d;
+            --accent-yellow: #ffd700;
+            
+            --text-main: #f4f6ff;
+            --text-muted: #8d94a8;
+            --text-dim: #525868;
+            
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-accent: rgba(141, 92, 255, 0.3);
+            
+            --glow-purple: 0 0 25px rgba(141, 92, 255, 0.25);
+            --glow-cyan: 0 0 25px rgba(0, 210, 255, 0.25);
+            --glow-green: 0 0 20px rgba(56, 239, 125, 0.25);
+            
+            --sidebar-width: 320px;
+            --radius-main: 16px;
+            --radius-sm: 8px;
+            --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            --sat: env(safe-area-inset-top, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            position: fixed;
+            inset: 0;
+        }
+
+        body {
+            display: flex;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(141, 92, 255, 0.08), transparent 30rem),
+                radial-gradient(circle at 90% 90%, rgba(0, 210, 255, 0.05), transparent 30rem);
+        }
+
+        body.is-mobile-active {
+            background: #08090d !important;
+        }
+
+        body.is-mobile-active::before {
+            display: none !important;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* --- DESKTOP SIDEBAR PANEL --- */
+        #sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+            background: var(--bg-panel);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            padding: calc(20px + var(--sat)) 18px calc(20px + var(--sab)) calc(18px + var(--sal));
+            z-index: 10;
+            overflow-y: auto;
+            position: relative;
+            transition: opacity 0.2s ease, transform 0.3s ease;
+        }
+
+        #sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+        #sidebar::-webkit-scrollbar-thumb {
+            background: var(--border-subtle);
+            border-radius: 4px;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 18px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+            font-size: 14px;
+            color: #050608;
+            box-shadow: var(--glow-purple);
+            letter-spacing: -1px;
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #fff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-version {
+            font-size: 10px;
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            background: rgba(0, 210, 255, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 210, 255, 0.2);
+            display: inline-block;
+            margin-top: 2px;
+        }
+
+        .section-header {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin: 18px 0 10px 4px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+            background: var(--bg-card);
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-subtle);
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        label .val-tag {
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            font-size: 11px;
+        }
+
+        select, input[type="text"], input[type="file"] {
+            background: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            outline: none;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 2px rgba(141, 92, 255, 0.2);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-purple);
+            cursor: pointer;
+            box-shadow: var(--glow-purple);
+            transition: transform 0.1s ease;
+        }
+
+        .btn-ui {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            width: 100%;
+            text-decoration: none;
+        }
+
+        .btn-ui:hover, .btn-ui:active {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-ui.active-toggle {
+            background: rgba(141, 92, 255, 0.15);
+            border-color: var(--accent-purple);
+            color: #fff;
+            box-shadow: var(--glow-purple);
+        }
+
+        .btn-ui.danger {
+            background: rgba(249, 57, 63, 0.1);
+            border-color: rgba(249, 57, 63, 0.3);
+            color: #ff8888;
+        }
+
+        .btn-studio-link {
+            background: linear-gradient(135deg, rgba(141, 92, 255, 0.2), rgba(0, 210, 255, 0.1));
+            border: 1px solid var(--border-accent);
+            color: #fff;
+            font-weight: 700;
+            margin-top: 15px;
+            padding: 12px;
+            box-shadow: var(--glow-purple);
+        }
+
+        .btn-studio-link:hover {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            color: #000;
+            border-color: transparent;
+        }
+
+        .keybind-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .keybind-grid input {
+            text-align: center;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 6px 0;
+        }
+
+        /* --- MAIN GAME STAGE --- */
+        #main-stage {
+            flex-grow: 1;
+            position: relative;
+            background: #08090d;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        canvas#game {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #08090d;
+            display: block;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* UI Overlays & Glass Panels */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 6, 8, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .pack-progress-box {
+            width: 100%;
+            background: rgba(22, 25, 38, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin-top: 8px;
+            text-align: left;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .pack-progress-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .pack-progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .pack-progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan));
+            transition: width 0.15s ease;
+        }
+
+        .btn-start {
+            padding: 18px 48px;
+            font-size: 20px;
+            font-weight: 800;
+            font-family: var(--font-sans);
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, var(--accent-green), #00b0ff);
+            color: #000;
+            border: none;
+            border-radius: var(--radius-main);
+            cursor: pointer;
+            box-shadow: var(--glow-green);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .btn-start:disabled {
+            background: #222530;
+            color: var(--text-dim);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .pause-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-accent);
+            padding: 28px;
+            border-radius: 24px;
+            box-shadow: var(--glow-purple);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 340px;
+            gap: 12px;
+        }
+
+        .pause-btn {
+            padding: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            text-align: center;
+            text-decoration: none;
+            display: block;
+        }
+
+        .pause-btn.active, .pause-btn:hover {
+            background: var(--accent-purple);
+            border-color: var(--accent-purple);
+            color: #fff;
+            box-shadow: var(--glow-purple);
+        }
+
+        #pause-countdown-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 60;
+            background: rgba(8, 9, 13, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 80px;
+            font-weight: 900;
+            color: var(--accent-cyan);
+            text-shadow: 0 0 30px var(--accent-cyan);
+            font-family: var(--font-mono);
+            pointer-events: none;
+        }
+
+        #pause-countdown-overlay.hidden {
+            display: none;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: calc(24px + var(--sab));
+            right: calc(24px + var(--sar));
+            background: rgba(14, 16, 24, 0.95);
+            border: 1px solid var(--accent-green);
+            color: var(--accent-green);
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 13px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 1000;
+            box-shadow: var(--glow-green);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border-subtle);
+            border-top: 4px solid var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #mobile-pause-btn {
+            display: none;
+            position: absolute;
+            top: calc(12px + var(--sat));
+            right: calc(12px + var(--sar));
+            z-index: 45;
+            background: rgba(14, 16, 24, 0.85);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        #mobile-launcher {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            background: var(--bg-dark);
+            padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));
+            overflow-y: auto;
+        }
+
+        .mobile-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .mobile-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-main);
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        .mobile-card-title {
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .mobile-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        #rotate-warning {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 6, 8, 0.98);
+            z-index: 999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        @media (max-width: 850px) {
+            #sidebar {
+                display: none !important;
+            }
+
+            #mobile-launcher {
+                display: flex;
+            }
+
+            #start-screen {
+                display: none !important;
+            }
+
+            body.playing-active #mobile-launcher {
+                display: none !important;
+            }
+
+            body.playing-active #mobile-pause-btn {
+                display: flex;
+            }
+
+            #toast {
+                bottom: calc(16px + var(--sab));
+                right: 16px;
+                left: 16px;
+                justify-content: center;
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            #rotate-warning {
+                display: flex;
+            }
+        }
+
+        body.playing-active #sidebar {
+            display: none !important;
+        }
+
+        #bg-video, #bg-image { display: none; }
+    </style>
+</head>
+<body>
+
+<video id="bg-video" playsinline loop muted crossorigin="anonymous"></video>
+<img id="bg-image" crossorigin="anonymous" />
+
+<div id="rotate-warning">
+    <div style="font-size: 48px; margin-bottom: 16px;">📱</div>
+    <div style="font-size: 20px; font-weight: 800; margin-bottom: 8px;">ROTATE YOUR DEVICE</div>
+    <div style="color: var(--text-muted); font-size: 14px; max-width: 280px;">FNF Web Engine Mobile Experience is optimized for Portrait Mode.</div>
+</div>
+
+<!-- DESKTOP SIDEBAR -->
+<div id="sidebar">
+    <div class="brand-container">
+        <div class="brand-logo">FNF</div>
+        <div>
+            <div class="brand-title">FNF Web Engine</div>
+            <span class="brand-version">v3.0.0</span>
+        </div>
+    </div>
+
+    <div class="section-header">Gameplay</div>
+    <div class="input-group">
+        <label>Scroll Speed <span class="val-tag" id="speed-val">1.60x</span></label>
+        <input type="range" id="speed-slider" min="0.1" max="5" step="0.05" value="1.6">
+        
+        <label style="margin-top: 6px;">Playback Rate <span class="val-tag" id="playspeed-val">1.00x</span></label>
+        <input type="range" id="playspeed-slider" min="0.1" max="2.0" step="0.05" value="1.0">
+
+        <label style="margin-top: 6px;">Song Offset <span class="val-tag" id="offset-val">0 ms</span></label>
+        <input type="range" id="offset-slider" min="-500" max="500" step="1" value="0">
+
+        <label style="margin-top: 6px;">Note Style</label>
+        <select id="note-style-select">
+            <option value="arrows">Arrows</option>
+            <option value="triangles">Triangles</option>
+            <option value="circles">Circles</option>
+            <option value="squares">Squares</option>
+        </select>
+    </div>
+
+    <div class="input-group" style="gap: 6px;">
+        <button id="scroll-toggle" class="btn-ui">Downscroll: OFF</button>
+        <button id="middle-toggle" class="btn-ui">Middlescroll: OFF</button>
+        <button id="bot-toggle" class="btn-ui">Botplay: OFF</button>
+        <button id="ghost-toggle" class="btn-ui">Ghost Tapping: ON</button>
+    </div>
+
+    <div class="section-header">Controls</div>
+    <div class="input-group">
+        <label>Keybinds (L, D, U, R)</label>
+        <div class="keybind-grid">
+            <input type="text" id="key-0" value="A" maxlength="1">
+            <input type="text" id="key-1" value="S" maxlength="1">
+            <input type="text" id="key-2" value="W" maxlength="1">
+            <input type="text" id="key-3" value="D" maxlength="1">
+        </div>
+    </div>
+
+    <div class="section-header">Audio</div>
+    <div class="input-group">
+        <label>Master Volume <span class="val-tag" id="vol-master-val">100%</span></label>
+        <input type="range" id="vol-master" min="0" max="1" step="0.01" value="1">
+
+        <label style="margin-top: 6px;">Instrumental <span class="val-tag" id="vol-inst-val">100%</span></label>
+        <input type="range" id="vol-inst" min="0" max="1" step="0.01" value="1">
+        
+        <label style="margin-top: 6px;">Vocals <span class="val-tag" id="vol-voc-val">100%</span></label>
+        <input type="range" id="vol-voc" min="0" max="1" step="0.01" value="1">
+    </div>
+
+    <div class="section-header">Track & Content</div>
+    <div class="input-group">
+        <label>Track / Preset</label>
+        <select id="preset-select">
+            <option value="">-- Choose a Song --</option>
+            <option value="guns">Guns (Week 7)</option>
+        </select>
+    </div>
+
+    <div class="input-group">
+        <label>Import Songpack (.wem / .zip)</label>
+        <input type="file" id="songpack-up" accept=".wem,.zip">
+    </div>
+
+    <div class="input-group">
+        <label>Background Media</label>
+        <input type="file" id="bg-file-up" accept="image/*,video/*">
+        <button id="bg-clear-btn" class="btn-ui" style="margin-top: 4px;">Clear Background</button>
+    </div>
+
+    <a href="/FNFWESettings.html" class="btn-ui btn-studio-link">
+        <span style="font-size: 14px;">⚙</span> Open Advanced Settings
+    </a>
+</div>
+
+<!-- DEDICATED MOBILE LAUNCHER UI -->
+<div id="mobile-launcher">
+    <div class="mobile-header">
+        <div class="brand-container" style="padding-bottom:0; border-bottom:none; margin-bottom:0;">
+            <div class="brand-logo">FNF</div>
+            <div>
+                <div class="brand-title">FNF Mobile</div>
+                <span class="brand-version">v3.0.0</span>
+            </div>
+        </div>
+        <a href="/FNFWESettings.html" class="btn-ui" style="width:auto; padding:8px 12px;">⚙ Settings</a>
+    </div>
+
+    <div class="mobile-card">
+        <div class="mobile-card-title">Select Song</div>
+        <select id="mobile-preset-select" style="margin-bottom: 10px; padding: 12px;">
+            <option value="">-- Choose a Song --</option>
+            <option value="guns">Guns (Week 7)</option>
+        </select>
+        <button id="mobile-start-btn" class="btn-start" style="width: 100%; padding: 16px; font-size: 16px;" disabled>SELECT SONG</button>
+    </div>
+
+    <div class="mobile-card">
+        <div class="mobile-card-title">Quick Settings</div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div>
+                <label>Scroll Speed <span class="val-tag" id="mobile-speed-val">1.60x</span></label>
+                <input type="range" id="mobile-speed-slider" min="0.1" max="5" step="0.05" value="1.6" style="margin-top:6px;">
+            </div>
+            <div>
+                <label>Master Volume <span class="val-tag" id="mobile-vol-val">100%</span></label>
+                <input type="range" id="mobile-vol-slider" min="0" max="1" step="0.01" value="1" style="margin-top:6px;">
+            </div>
+            <div>
+                <label>Note Style</label>
+                <select id="mobile-note-style-select" style="margin-top: 6px;">
+                    <option value="arrows">Arrows</option>
+                    <option value="triangles">Triangles</option>
+                    <option value="circles">Circles</option>
+                    <option value="squares">Squares</option>
+                </select>
+            </div>
+            <div class="mobile-grid-2">
+                <button id="mobile-bot-toggle" class="btn-ui">Botplay: OFF</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="mobile-card">
+        <div class="mobile-card-title">Import Custom Track</div>
+        <input type="file" id="mobile-songpack-up" accept=".wem,.zip">
+    </div>
+</div>
+
+<!-- GAME CANVAS & OVERLAYS STAGE -->
+<div id="main-stage">
+    <button id="mobile-pause-btn">⏸</button>
+    <div id="pause-countdown-overlay" class="hidden">3</div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-screen" class="overlay">
+        <div class="spinner"></div>
+        <div style="color: var(--text-main); font-size: 20px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px;">LOADING ENGINE</div>
+        <div id="loading-status" style="color: var(--text-muted); font-family: var(--font-mono); font-size: 12px;">Initializing systems...</div>
+        <div id="pack-progress-list" style="width: 100%; max-width: 420px; max-height: 200px; overflow-y: auto; margin-top: 15px; padding-right: 4px;"></div>
+    </div>
+
+    <!-- Start Overlay (Desktop) -->
+    <div id="start-screen" class="overlay">
+        <button id="start-btn" class="btn-start" disabled>SELECT SONG</button>
+        <p style="color: var(--text-muted); margin-top: 18px; font-family: var(--font-mono); font-size: 12px;">
+            [ENTER / SPACE] Play/Pause • [R] Restart • Bound Keys to Play
+        </p>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-screen" class="overlay hidden">
+        <div class="pause-card">
+            <h2 style="margin: 0 0 10px 0; font-size: 28px; font-weight: 900; letter-spacing: 2px;">PAUSED</h2>
+            <div id="pause-menu" style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                <button class="pause-btn active" id="pause-btn-resume" data-action="resume">RESUME</button>
+                <button class="pause-btn" id="pause-btn-restart" data-action="restart">RESTART</button>
+                <a href="/FNFWESettings.html" class="pause-btn" style="background: rgba(141,92,255,0.15); border-color: var(--accent-purple);">SETTINGS</a>
+                <button class="pause-btn" id="pause-btn-end" data-action="end">EXIT TO MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="game"></canvas>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast"><span>✓</span> Engine Loaded Successfully</div>
+
+<script>
+/* ==========================================================================
+   FNF WEB ENGINE - INTEGRATED MOBILE & DESKTOP SYSTEM
+   ========================================================================== */
+
+const STORAGE_KEY = "fnfwe_settings";
+
+const defaultSettings = {
+    downscroll: false,
+    middlescroll: false,
+    ghostTapping: true,
+    botplay: false,
+    noteSplashes: true,
+    holdAnimation: true,
+    playbackSpeed: 1.0,
+    songOffset: 0,
+    scrollSpeed: 1.6,
+    noteStyle: "arrows",
+    keyLeft: "A",
+    keyDown: "S",
+    keyUp: "W",
+    keyRight: "D",
+    masterVolume: 100,
+    instrumentalVolume: 100,
+    vocalsVolume: 100,
+    hitSoundVolume: 50,
+    fpsCounter: false,
+    reducedFlashing: false,
+    uiScale: 1.0,
+    colorLeft: "#c24b99",
+    colorDown: "#00d7e8",
+    colorUp: "#73e85c",
+    colorRight: "#ff5264",
+    backgroundMode: "Songpack Default",
+    backgroundVideo: true,
+    backgroundOpacity: 100,
+    quality: "Balanced",
+    particles: true,
+    lowPower: false
+};
+
+let appSettings = { ...defaultSettings };
+let activeRuntimeSettings = { ...defaultSettings }; 
+let keys = ['a', 's', 'w', 'd'];
+let colors = ['#c24b99', '#00d7e8', '#73e85c', '#ff5264'];
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const startBtn = document.getElementById('start-btn');
+const mobileStartBtn = document.getElementById('mobile-start-btn');
+const startScreen = document.getElementById('start-screen');
+const pauseScreen = document.getElementById('pause-screen');
+const loadingScreen = document.getElementById('loading-screen');
+const loadingStatus = document.getElementById('loading-status');
+const pauseCountdownOverlay = document.getElementById('pause-countdown-overlay');
+
+const pauseBtns = [
+    document.getElementById('pause-btn-resume'),
+    document.getElementById('pause-btn-restart'),
+    document.getElementById('pause-btn-end')
+];
+
+const bgVideo = document.getElementById('bg-video');
+const bgImage = document.getElementById('bg-image');
+let currentBgType = null;
+
+// Multi-touch Pointer Tracker Map
+let activePointers = new Map();
+
+// Dynamic Mobile Detection
+function checkIsMobile() {
+    return window.matchMedia("(max-width: 850px), (pointer: coarse)").matches || 
+           ('ontouchstart' in window) || 
+           (window.innerWidth <= 850);
+}
+
+let isMobileMode = checkIsMobile();
+
+// Audio Setup
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const masterGain = audioCtx.createGain();
+masterGain.connect(audioCtx.destination);
+
+const instGain = audioCtx.createGain();
+const vocGain = audioCtx.createGain();
+const hitGain = audioCtx.createGain();
+instGain.connect(masterGain);
+vocGain.connect(masterGain);
+hitGain.connect(masterGain);
+
+const BUILT_IN_PRESETS = {
+    guns: {
+        name: "Guns (Week 7)",
+        inst: "https://codehs.com/uploads/6a1397376b9e9e043c3a06c363d43aa4",
+        voc: "https://codehs.com/uploads/036b51f0e018e8a9461289c5d1f948b3",
+        chart: "https://codehs.com/uploads/2a7c94ee757ab992ca21bef7dd1ff91d"
+    }
+};
+
+let importedPackSongs = {};
+const HITSOUND_URL = "https://codehs.com/uploads/09743623372843dc76af5b7736be6680";
+const ARROW_PNG_URL = "https://codehs.com/uploads/18203ab3287b8e13f9dbfa755b53691e";
+
+let instBuf, vocBuf, hitSoundBuf, instSource, vocSource;
+let isPlaying = false, isPaused = false, isCountingDown = false, startTime = 0, pausedAt = 0, songTime = 0;
+
+let pauseSelectedIndex = 0;
+let notes = [], activeNotes = [];
+let splashes = [];
+let health = 0.5, score = 0, combo = 0, totalMisses = 0, totalHits = 0, totalNotesPassed = 0;
+
+let comboUI = { rating: "", alpha: 0, scale: 1, yOffset: 0, isFC: true };
+let arrowSheet = new Image();
+let atlasData = {};
+let tintCache = [null, null, null, null];
+let receptorCache = [null, null, null, null];
+
+let keyPressedState = [false, false, false, false];
+let opponentPressedState = [false, false, false, false];
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', () => {
+    resizeCanvas();
+    isMobileMode = checkIsMobile();
+    applySettingsToEngine();
+    clearAllTouchInputs();
+});
+resizeCanvas();
+
+function clearAllTouchInputs() {
+    activePointers.clear();
+    keyPressedState = [false, false, false, false];
+}
+
+window.addEventListener('blur', clearAllTouchInputs);
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearAllTouchInputs();
+});
+window.addEventListener('orientationchange', clearAllTouchInputs);
+
+/* --- SETTINGS SYNCHRONIZATION ENGINE --- */
+
+function loadSettingsFromStorage() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            appSettings = { ...defaultSettings, ...JSON.parse(raw) };
+        } else {
+            appSettings = { ...defaultSettings };
+        }
+    } catch (e) {
+        appSettings = { ...defaultSettings };
+    }
+    applySettingsToEngine();
+}
+
+function saveSettingsToStorage() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appSettings));
+        window.dispatchEvent(new CustomEvent("fnfwe-settings-changed", { detail: appSettings }));
+    } catch(e) {}
+}
+
+function applySettingsToEngine() {
+    activeRuntimeSettings = { ...appSettings };
+    isMobileMode = checkIsMobile();
+
+    // Permanent Mobile Downscroll override without altering stored preferences
+    if (isMobileMode) {
+        activeRuntimeSettings.downscroll = true;
+        activeRuntimeSettings.noteSplashes = false;
+        document.body.classList.add('is-mobile-active');
+    } else {
+        document.body.classList.remove('is-mobile-active');
+    }
+
+    keys = [
+        (activeRuntimeSettings.keyLeft || "A").toLowerCase(),
+        (activeRuntimeSettings.keyDown || "S").toLowerCase(),
+        (activeRuntimeSettings.keyUp || "W").toLowerCase(),
+        (activeRuntimeSettings.keyRight || "D").toLowerCase()
+    ];
+
+    document.getElementById('key-0').value = keys[0].toUpperCase();
+    document.getElementById('key-1').value = keys[1].toUpperCase();
+    document.getElementById('key-2').value = keys[2].toUpperCase();
+    document.getElementById('key-3').value = keys[3].toUpperCase();
+
+    colors = [
+        activeRuntimeSettings.colorLeft || "#c24b99",
+        activeRuntimeSettings.colorDown || "#00d7e8",
+        activeRuntimeSettings.colorUp || "#73e85c",
+        activeRuntimeSettings.colorRight || "#ff5264"
+    ];
+
+    const mVol = (activeRuntimeSettings.masterVolume ?? 100) / 100;
+    const iVol = (activeRuntimeSettings.instrumentalVolume ?? 100) / 100;
+    const vVol = (activeRuntimeSettings.vocalsVolume ?? 100) / 100;
+    const hVol = (activeRuntimeSettings.hitSoundVolume ?? 50) / 100;
+
+    masterGain.gain.setTargetAtTime(mVol, audioCtx.currentTime, 0.05);
+    instGain.gain.setTargetAtTime(iVol, audioCtx.currentTime, 0.05);
+    vocGain.gain.setTargetAtTime(vVol, audioCtx.currentTime, 0.05);
+    hitGain.gain.setTargetAtTime(hVol, audioCtx.currentTime, 0.05);
+
+    document.getElementById('vol-master').value = mVol;
+    document.getElementById('vol-inst').value = iVol;
+    document.getElementById('vol-voc').value = vVol;
+
+    document.getElementById('vol-master-val').innerText = Math.round(mVol * 100) + '%';
+    document.getElementById('vol-inst-val').innerText = Math.round(iVol * 100) + '%';
+    document.getElementById('vol-voc-val').innerText = Math.round(vVol * 100) + '%';
+
+    document.getElementById('speed-slider').value = activeRuntimeSettings.scrollSpeed;
+    document.getElementById('speed-val').innerText = Number(activeRuntimeSettings.scrollSpeed).toFixed(2) + 'x';
+
+    document.getElementById('playspeed-slider').value = activeRuntimeSettings.playbackSpeed;
+    document.getElementById('playspeed-val').innerText = Number(activeRuntimeSettings.playbackSpeed).toFixed(2) + 'x';
+
+    document.getElementById('offset-slider').value = activeRuntimeSettings.songOffset;
+    document.getElementById('offset-val').innerText = activeRuntimeSettings.songOffset + ' ms';
+
+    document.getElementById('note-style-select').value = activeRuntimeSettings.noteStyle || "arrows";
+    document.getElementById('mobile-note-style-select').value = activeRuntimeSettings.noteStyle || "arrows";
+
+    updateToggleBtn('scroll-toggle', 'Downscroll', activeRuntimeSettings.downscroll);
+    updateToggleBtn('middle-toggle', 'Middlescroll', activeRuntimeSettings.middlescroll);
+    updateToggleBtn('bot-toggle', 'Botplay', activeRuntimeSettings.botplay);
+    updateToggleBtn('ghost-toggle', 'Ghost Tapping', activeRuntimeSettings.ghostTapping);
+
+    document.getElementById('mobile-speed-slider').value = activeRuntimeSettings.scrollSpeed;
+    document.getElementById('mobile-speed-val').innerText = Number(activeRuntimeSettings.scrollSpeed).toFixed(2) + 'x';
+    document.getElementById('mobile-vol-slider').value = mVol;
+    document.getElementById('mobile-vol-val').innerText = Math.round(mVol * 100) + '%';
+    updateToggleBtn('mobile-bot-toggle', 'Botplay', activeRuntimeSettings.botplay);
+
+    if (arrowSheet.complete && arrowSheet.naturalWidth !== 0) {
+        updateTintCache();
+    }
+}
+
+function updateToggleBtn(id, label, state) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.innerText = `${label}: ${state ? 'ON' : 'OFF'}`;
+    btn.classList.toggle('active-toggle', state);
+}
+
+window.addEventListener("storage", e => {
+    if (e.key === STORAGE_KEY) loadSettingsFromStorage();
+});
+
+window.addEventListener("fnfwe-settings-changed", e => {
+    if (e.detail) {
+        appSettings = { ...defaultSettings, ...e.detail };
+        applySettingsToEngine();
+    }
+});
+
+/* --- UI UTILITIES --- */
+
+function showToast(message) {
+    const t = document.getElementById('toast');
+    t.innerHTML = `<span>✓</span> ${message}`;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function updateStartBtn() {
+    if (instBuf && notes.length > 0) {
+        startBtn.disabled = false;
+        startBtn.innerText = "START SONG";
+        mobileStartBtn.disabled = false;
+        mobileStartBtn.innerText = "PLAY TRACK";
+    }
+}
+
+async function decodeAudio(data) {
+    let buffer = data;
+    if (typeof data === 'string') buffer = await fetch(data).then(r => r.arrayBuffer());
+    return await audioCtx.decodeAudioData(buffer);
+}
+
+/* --- STORAGE PIPELINE --- */
+
+const DB_NAME = "FNF_ENGINE_DB";
+const STORE_NAME = "songpacks";
+
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function saveWemToDB(id, packName, arrayBuffer) {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put({ id, name: packName, buffer: arrayBuffer });
+        return new Promise(r => tx.oncomplete = r);
+    } catch(e) {}
+}
+
+async function getStoredWemsFromDB() {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        return new Promise(r => req.onsuccess = () => r(req.result || []));
+    } catch(e) { return []; }
+}
+
+/* --- ASSET INITIALIZATION --- */
+
+async function initAssets() {
+    try {
+        loadingStatus.innerText = "Loading audio & graphics...";
+        hitSoundBuf = await decodeAudio(HITSOUND_URL);
+        arrowSheet.src = ARROW_PNG_URL;
+        await new Promise(r => arrowSheet.onload = r);
+
+        atlasData = {
+            LEFT:  { x: 156, y: 237, w: 154, h: 157 },
+            DOWN:  { x: 479, y: 234, w: 157, h: 154 },
+            UP:    { x: 637, y: 234, w: 157, h: 154 },
+            RIGHT: { x: 311, y: 237, w: 154, h: 157 }
+        };
+
+        loadSettingsFromStorage();
+
+        const savedPacks = await getStoredWemsFromDB();
+        for (const item of savedPacks) {
+            await loadSongpackArchive(item.buffer, item.name, item.id);
+        }
+
+        startBtn.innerText = "AWAITING SONG SELECT";
+        mobileStartBtn.innerText = "SELECT SONG";
+        showToast("Engine Ready");
+    } catch(e) {
+        console.error("Initialization error:", e);
+    } finally {
+        setTimeout(() => loadingScreen.classList.add('hidden'), 600);
+    }
+}
+
+/* --- BACKGROUND MEDIA ENGINE --- */
+
+function setBackgroundMedia(fileOrUrl, type) {
+    if (!fileOrUrl || isMobileMode) {
+        currentBgType = null;
+        bgVideo.pause();
+        bgVideo.src = "";
+        bgImage.src = "";
+        return;
+    }
+
+    const src = (typeof fileOrUrl === 'string') ? fileOrUrl : URL.createObjectURL(fileOrUrl);
+
+    if (type === 'video' && activeRuntimeSettings.backgroundVideo) {
+        currentBgType = 'video';
+        bgImage.src = "";
+        bgVideo.src = src;
+        bgVideo.load();
+    } else if (type === 'image') {
+        currentBgType = 'image';
+        bgVideo.pause();
+        bgVideo.src = "";
+        bgImage.src = src;
+    }
+}
+
+document.getElementById('bg-file-up').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.type.startsWith('video/')) {
+        setBackgroundMedia(file, 'video');
+        showToast("Background Video Active");
+    } else if (file.type.startsWith('image/')) {
+        setBackgroundMedia(file, 'image');
+        showToast("Background Image Active");
+    }
+};
+
+document.getElementById('bg-clear-btn').onclick = () => {
+    setBackgroundMedia(null, null);
+    document.getElementById('bg-file-up').value = "";
+    showToast("Background Cleared");
+};
+
+/* --- SONGPACK ARCHIVE PARSER --- */
+
+async function loadSongpackArchive(fileData, packName = "songpack.wem", packId = null) {
+    try {
+        const zip = await JSZip.loadAsync(fileData);
+        const songsFound = {};
+
+        for (let path in zip.files) {
+            const entry = zip.files[path];
+            if (entry.dir) continue;
+
+            const cleanPath = path.replace(/\\/g, '/');
+            const parts = cleanPath.split('/').filter(p => p.length > 0);
+            let songName = parts.length > 1 ? parts[parts.length - 2] : "Root Track";
+            const fileName = parts[parts.length - 1].toLowerCase();
+
+            if (!songsFound[songName]) {
+                songsFound[songName] = { inst: null, voc: null, chart: null, bgMedia: null, bgType: null, name: songName };
+            }
+
+            if (fileName === 'audio.wav' || fileName.startsWith('audio') || fileName.includes('inst') || fileName.includes('instrumental')) {
+                songsFound[songName].inst = entry;
+            } else if (fileName.includes('voc') || fileName.includes('voices') || fileName.includes('vocal')) {
+                songsFound[songName].voc = entry;
+            } else if (fileName.endsWith('.json')) {
+                if (!songsFound[songName].chart || fileName.includes(songName.toLowerCase())) {
+                    songsFound[songName].chart = entry;
+                }
+            } else if (fileName.endsWith('.mp4') || fileName.endsWith('.webm')) {
+                songsFound[songName].bgMedia = entry;
+                songsFound[songName].bgType = 'video';
+            } else if (/\.(png|jpg|jpeg|webp|gif)$/.test(fileName)) {
+                songsFound[songName].bgMedia = entry;
+                songsFound[songName].bgType = 'image';
+            }
+        }
+
+        const selects = [document.getElementById('preset-select'), document.getElementById('mobile-preset-select')];
+        let addedCount = 0;
+
+        for (let songKey in songsFound) {
+            const s = songsFound[songKey];
+            if (s.inst && s.chart) {
+                const uniqueId = packId ? `${packId}__${songKey}` : "pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+                s.packId = packId;
+                importedPackSongs[uniqueId] = s;
+
+                selects.forEach(select => {
+                    const opt = document.createElement('option');
+                    opt.value = uniqueId;
+                    opt.innerText = `(${packName}) ${s.name}`;
+                    select.appendChild(opt);
+                });
+                addedCount++;
+            }
+        }
+        return addedCount;
+    } catch (err) {
+        return 0;
+    }
+}
+
+/* --- RENDER & TINTING PIPELINE --- */
+
+function updateTintCache() {
+    const lanes = ["LEFT", "DOWN", "UP", "RIGHT"];
+    lanes.forEach((name, i) => {
+        const data = atlasData[name];
+        if (!data) return;
+        [tintCache, receptorCache].forEach(cache => {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = data.w; 
+            tempCanvas.height = data.h;
+            const tctx = tempCanvas.getContext('2d');
+            tctx.drawImage(arrowSheet, data.x, data.y, data.w, data.h, 0, 0, data.w, data.h);
+            tctx.globalCompositeOperation = 'multiply';
+            tctx.fillStyle = colors[i];
+            tctx.fillRect(0, 0, data.w, data.h);
+            tctx.globalCompositeOperation = 'destination-in';
+            tctx.drawImage(arrowSheet, data.x, data.y, data.w, data.h, 0, 0, data.w, data.h);
+            cache[i] = tempCanvas;
+        });
+    });
+}
+
+function playHitSound() {
+    if (!hitSoundBuf) return;
+    const source = audioCtx.createBufferSource();
+    source.buffer = hitSoundBuf;
+    source.connect(hitGain);
+    source.start(0);
+}
+
+function createNoteSplash(x, y, lane) {
+    if (!activeRuntimeSettings.noteSplashes || isMobileMode) return;
+    const particleCount = 12;
+    for (let i = 0; i < particleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 3;
+        splashes.push({
+            x: x, y: y,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            radius: Math.random() * 8 + 4, color: colors[lane],
+            alpha: 1.0, life: 1.0, decay: Math.random() * 0.04 + 0.03
+        });
+    }
+}
+
+function triggerRating(diff, x, y, lane) {
+    let r = "SH!T";
+    const absDiff = Math.abs(diff);
+    if (absDiff < 45) { r = "Sick"; createNoteSplash(x, y, lane); }
+    else if (absDiff < 90) r = "Good";
+    else if (absDiff < 135) r = "Bad";
+    
+    comboUI.rating = r;
+    comboUI.alpha = 1.0;
+    comboUI.scale = 1.4;
+    comboUI.yOffset = 0;
+    comboUI.isFC = (totalMisses === 0);
+}
+
+function parseChart(json) {
+    const data = json.song || json;
+    notes = [];
+    const sections = data.notes || [];
+    
+    sections.forEach(section => {
+        if (!section.sectionNotes) return;
+        section.sectionNotes.forEach(n => {
+            notes.push({
+                time: n[0],
+                lane: n[1] % 4,
+                isPlayer: n[1] < 4 ? section.mustHitSection : !section.mustHitSection,
+                holdLength: n[2] || 0,
+                hit: false, missed: false, holding: false, holdEnded: false
+            });
+        });
+    });
+    notes.sort((a,b) => a.time - b.time);
+    updateStartBtn();
+}
+
+function getReceptorMetrics() {
+    if (isMobileMode) {
+        const laneWidth = canvas.width / 4;
+        const size = Math.min(laneWidth * 0.75, 90);
+        const y = canvas.height - size - 24;
+        return {
+            playerX: (lane) => (lane * laneWidth) + (laneWidth - size) / 2,
+            opponentX: (lane) => -999, // Invisible opponent notes in mobile portrait
+            size: size,
+            y: y,
+            laneWidth: laneWidth
+        };
+    } else {
+        const size = 100;
+        const sY = activeRuntimeSettings.downscroll ? canvas.height - size - 60 : 100;
+        const playerXOffset = activeRuntimeSettings.middlescroll ? (canvas.width - 440) / 2 : canvas.width - 480;
+        const opponentXOffset = 60;
+        return {
+            playerX: (lane) => playerXOffset + (lane * 110),
+            opponentX: (lane) => opponentXOffset + (lane * 110),
+            size: size,
+            y: sY,
+            laneWidth: 110
+        };
+    }
+}
+
+function drawShape(ctx, style, x, y, size, lane, isPressed) {
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+    const r = size / 2;
+
+    ctx.save();
+    ctx.fillStyle = colors[lane];
+    ctx.strokeStyle = colors[lane];
+    ctx.lineWidth = isPressed ? 6 : 3;
+
+    if (isPressed) {
+        ctx.shadowColor = colors[lane];
+        ctx.shadowBlur = 20;
+    }
+
+    if (style === "triangles") {
+        ctx.beginPath();
+        if (lane === 0) { // Left
+            ctx.moveTo(cx + r * 0.6, cy - r * 0.8);
+            ctx.lineTo(cx - r * 0.8, cy);
+            ctx.lineTo(cx + r * 0.6, cy + r * 0.8);
+        } else if (lane === 1) { // Down
+            ctx.moveTo(cx - r * 0.8, cy - r * 0.6);
+            ctx.lineTo(cx + r * 0.8, cy - r * 0.6);
+            ctx.lineTo(cx, cy + r * 0.8);
+        } else if (lane === 2) { // Up
+            ctx.moveTo(cx - r * 0.8, cy + r * 0.6);
+            ctx.lineTo(cx + r * 0.8, cy + r * 0.6);
+            ctx.lineTo(cx, cy - r * 0.8);
+        } else { // Right
+            ctx.moveTo(cx - r * 0.6, cy - r * 0.8);
+            ctx.lineTo(cx + r * 0.8, cy);
+            ctx.lineTo(cx - r * 0.6, cy + r * 0.8);
+        }
+        ctx.closePath();
+        if (isPressed) ctx.fill(); else ctx.stroke();
+    } else if (style === "circles") {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.75, 0, Math.PI * 2);
+        if (isPressed) ctx.fill(); else ctx.stroke();
+    } else if (style === "squares") {
+        ctx.beginPath();
+        const sq = size * 0.7;
+        if (isPressed) ctx.fillRect(cx - sq/2, cy - sq/2, sq, sq);
+        else ctx.strokeRect(cx - sq/2, cy - sq/2, sq, sq);
+    } else {
+        // Fallback Arrow Sprites
+        if (receptorCache[lane]) {
+            const sprite = receptorCache[lane];
+            const scale = size / sprite.width;
+            ctx.globalAlpha = isPressed ? 1.0 : 0.45;
+            if (isPressed) {
+                ctx.scale(1.05, 1.05);
+                ctx.drawImage(sprite, (x - size * 0.025), (y - size * 0.025), sprite.width * scale, sprite.height * scale);
+            } else {
+                ctx.drawImage(sprite, x, y, sprite.width * scale, sprite.height * scale);
+            }
+        }
+    }
+    ctx.restore();
+}
+
+function drawReceptor(ctx, x, y, size, lane, isPressed) {
+    const style = activeRuntimeSettings.noteStyle || "arrows";
+    drawShape(ctx, style, x, y, size, lane, isPressed);
+}
+
+function drawNote(ctx, x, y, size, lane, isPlayer) {
+    const style = activeRuntimeSettings.noteStyle || "arrows";
+    if (style === "arrows") {
+        if (tintCache[lane]) {
+            const sprite = tintCache[lane];
+            const scale = size / sprite.width;
+            ctx.save();
+            if (!isPlayer) ctx.filter = 'grayscale(100%) brightness(50%)';
+            ctx.drawImage(sprite, x, y, sprite.width * scale, sprite.height * scale);
+            ctx.restore();
+        }
+    } else {
+        drawShape(ctx, style, x, y, size, lane, true);
+    }
+}
+
+function drawHoldTail(ctx, x, yHead, yEnd, size, lane, isHolding) {
+    const cx = x + size / 2;
+    const width = size * 0.22;
+    const startY = Math.min(yHead, yEnd);
+    const endY = Math.max(yHead, yEnd);
+    const height = endY - startY;
+
+    if (height <= 0) return;
+
+    ctx.save();
+    ctx.fillStyle = colors[lane];
+    ctx.globalAlpha = isHolding ? 0.85 : 0.45;
+    ctx.fillRect(cx - width / 2, startY, width, height);
+
+    ctx.beginPath();
+    ctx.arc(cx, activeRuntimeSettings.downscroll ? startY : endY, width / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+/* --- DIRECT POINTER & SLIDE / SWIPE INPUT PIPELINE --- */
+
+function processPointerEvent(e) {
+    if (!isPlaying || isPaused) return;
+
+    const metrics = getReceptorMetrics();
+    const laneWidth = isMobileMode ? metrics.laneWidth : 110;
+
+    if (e.type === "pointerdown" || e.type === "pointermove") {
+        const x = e.clientX;
+        let targetLane = -1;
+
+        if (isMobileMode) {
+            targetLane = Math.min(3, Math.max(0, Math.floor(x / laneWidth)));
+        } else {
+            for (let l = 0; l < 4; l++) {
+                const rx = metrics.playerX(l);
+                if (x >= rx && x <= rx + metrics.size) {
+                    targetLane = l; break;
+                }
+            }
+        }
+
+        const prevLane = activePointers.get(e.pointerId);
+
+        if (prevLane !== undefined && prevLane !== targetLane) {
+            // Slide Mechanic: Finger moved to another receptor
+            releaseLaneInput(prevLane, e.pointerId);
+            if (targetLane !== -1) {
+                activePointers.set(e.pointerId, targetLane);
+                pressLaneInput(targetLane, e.pointerId);
+            }
+        } else if (prevLane === undefined && targetLane !== -1) {
+            activePointers.set(e.pointerId, targetLane);
+            pressLaneInput(targetLane, e.pointerId);
+        }
+    } else if (e.type === "pointerup" || e.type === "pointercancel") {
+        const prevLane = activePointers.get(e.pointerId);
+        if (prevLane !== undefined) {
+            releaseLaneInput(prevLane, e.pointerId);
+            activePointers.delete(e.pointerId);
+        }
+    }
+}
+
+function pressLaneInput(lane, pointerId) {
+    keyPressedState[lane] = true;
+    if (isPlaying && !activeRuntimeSettings.botplay) {
+        const note = activeNotes.find(n => n.isPlayer && !n.hit && !n.missed && n.lane === lane && Math.abs(n.time - songTime) < 160);
+        if (note) { 
+            const diff = note.time - songTime;
+            note.hit = true; 
+            if (note.holdLength > 0) note.holding = true;
+            health = Math.min(1, health + 0.02); 
+            score += 100; combo++; totalHits++;
+            playHitSound();
+
+            const metrics = getReceptorMetrics();
+            triggerRating(diff, metrics.playerX(lane) + metrics.size / 2, metrics.y + metrics.size / 2, lane);
+        } else if (!activeRuntimeSettings.ghostTapping) { 
+            health -= 0.04; combo = 0; totalMisses++;
+        }
+    }
+}
+
+function releaseLaneInput(lane, pointerId) {
+    // Check if any other active pointers are still touching this lane
+    let stillHeld = false;
+    for (let [id, l] of activePointers.entries()) {
+        if (id !== pointerId && l === lane) {
+            stillHeld = true;
+            break;
+        }
+    }
+    if (!stillHeld) {
+        keyPressedState[lane] = false;
+    }
+}
+
+const mainStage = document.getElementById('main-stage');
+mainStage.addEventListener('pointerdown', processPointerEvent);
+mainStage.addEventListener('pointermove', processPointerEvent);
+mainStage.addEventListener('pointerup', processPointerEvent);
+mainStage.addEventListener('pointercancel', processPointerEvent);
+
+/* --- EVENT LISTENERS & UI BINDINGS --- */
+
+document.getElementById('vol-master').oninput = (e) => {
+    appSettings.masterVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+document.getElementById('vol-inst').oninput = (e) => {
+    appSettings.instrumentalVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+document.getElementById('vol-voc').oninput = (e) => {
+    appSettings.vocalsVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('speed-slider').oninput = (e) => {
+    appSettings.scrollSpeed = parseFloat(e.target.value);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('playspeed-slider').oninput = (e) => {
+    appSettings.playbackSpeed = parseFloat(e.target.value);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('offset-slider').oninput = (e) => {
+    appSettings.songOffset = parseInt(e.target.value, 10);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+const handleNoteStyleChange = (val) => {
+    appSettings.noteStyle = val;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('note-style-select').onchange = (e) => handleNoteStyleChange(e.target.value);
+document.getElementById('mobile-note-style-select').onchange = (e) => handleNoteStyleChange(e.target.value);
+
+document.getElementById('mobile-speed-slider').oninput = (e) => {
+    appSettings.scrollSpeed = parseFloat(e.target.value);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+document.getElementById('mobile-vol-slider').oninput = (e) => {
+    appSettings.masterVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('mobile-bot-toggle').onclick = () => {
+    appSettings.botplay = !appSettings.botplay;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('scroll-toggle').onclick = () => {
+    appSettings.downscroll = !appSettings.downscroll;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('middle-toggle').onclick = () => {
+    appSettings.middlescroll = !appSettings.middlescroll;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('bot-toggle').onclick = () => {
+    appSettings.botplay = !appSettings.botplay;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+document.getElementById('ghost-toggle').onclick = () => {
+    appSettings.ghostTapping = !appSettings.ghostTapping;
+    applySettingsToEngine(); saveSettingsToStorage();
+};
+
+[0, 1, 2, 3].forEach(i => {
+    const keyInp = document.getElementById(`key-${i}`);
+    keyInp.oninput = () => {
+        if (keyInp.value) {
+            const keysProps = ['keyLeft', 'keyDown', 'keyUp', 'keyRight'];
+            appSettings[keysProps[i]] = keyInp.value.toUpperCase();
+            applySettingsToEngine(); saveSettingsToStorage();
+        }
+    };
+});
+
+const handlePresetChange = async (val) => {
+    if (!val) return;
+    document.getElementById('preset-select').value = val;
+    document.getElementById('mobile-preset-select').value = val;
+
+    if (BUILT_IN_PRESETS[val]) {
+        showToast("Loading Track...");
+        const p = BUILT_IN_PRESETS[val];
+        instBuf = await decodeAudio(p.inst);
+        vocBuf = p.voc ? await decodeAudio(p.voc) : null;
+        parseChart(await fetch(p.chart).then(r => r.json()));
+        showToast("Preset Loaded");
+    } else if (importedPackSongs[val]) {
+        showToast("Loading Track...");
+        const p = importedPackSongs[val];
+        instBuf = await decodeAudio(await p.inst.async("arraybuffer"));
+        vocBuf = p.voc ? await decodeAudio(await p.voc.async("arraybuffer")) : null;
+        parseChart(JSON.parse(await p.chart.async("string")));
+        if (p.bgMedia && !isMobileMode) {
+            const blob = new Blob([await p.bgMedia.async("arraybuffer")]);
+            setBackgroundMedia(blob, p.bgType);
+        }
+        showToast("Track Loaded");
+    }
+};
+
+document.getElementById('preset-select').onchange = (e) => handlePresetChange(e.target.value);
+document.getElementById('mobile-preset-select').onchange = (e) => handlePresetChange(e.target.value);
+
+const handleFileUpload = async (file) => {
+    if (!file) return;
+    const packId = "user_pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+    loadingScreen.classList.remove('hidden');
+    const arrayBuffer = await file.arrayBuffer();
+    await saveWemToDB(packId, file.name, arrayBuffer);
+    await loadSongpackArchive(arrayBuffer, file.name, packId);
+    setTimeout(() => loadingScreen.classList.add('hidden'), 500);
+};
+
+document.getElementById('songpack-up').onchange = (e) => handleFileUpload(e.target.files[0]);
+document.getElementById('mobile-songpack-up').onchange = (e) => handleFileUpload(e.target.files[0]);
+
+/* --- ENGINE CONTROL FLOW --- */
+
+async function start() {
+    if (!instBuf) return;
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    
+    isPlaying = true; isPaused = false; isCountingDown = false;
+    health = 0.5; score = 0; combo = 0; totalMisses = 0; totalHits = 0; totalNotesPassed = 0;
+    splashes = [];
+    clearAllTouchInputs();
+    
+    activeNotes = notes.map(n => ({...n, hit: false, missed: false, holding: false, holdEnded: false}));
+    
+    instSource = audioCtx.createBufferSource(); 
+    instSource.buffer = instBuf;
+    instSource.playbackRate.value = activeRuntimeSettings.playbackSpeed;
+    instSource.connect(instGain);
+
+    if (vocBuf) {
+        vocSource = audioCtx.createBufferSource(); 
+        vocSource.buffer = vocBuf;
+        vocSource.playbackRate.value = activeRuntimeSettings.playbackSpeed;
+        vocSource.connect(vocGain);
+    }
+
+    startTime = audioCtx.currentTime;
+    instSource.start(0); 
+    if (vocSource) vocSource.start(0);
+
+    if (currentBgType === 'video' && !isMobileMode) {
+        bgVideo.currentTime = 0;
+        bgVideo.playbackRate = activeRuntimeSettings.playbackSpeed;
+        bgVideo.play().catch(e => {});
+    }
+
+    document.body.classList.add('playing-active');
+    startScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    requestAnimationFrame(loop);
+}
+
+function stop() {
+    isPlaying = false; isPaused = false; isCountingDown = false;
+    clearAllTouchInputs();
+    document.body.classList.remove('playing-active');
+    try { if(instSource) instSource.stop(); if(vocSource) vocSource.stop(); } catch(e){}
+    if (currentBgType === 'video') bgVideo.pause();
+    pauseScreen.classList.add('hidden');
+    pauseCountdownOverlay.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+}
+
+function pauseGame() {
+    if (!isPlaying || isPaused || isCountingDown) return;
+    isPaused = true;
+    clearAllTouchInputs();
+    document.body.classList.remove('playing-active');
+    pausedAt = (audioCtx.currentTime - startTime) * activeRuntimeSettings.playbackSpeed;
+    try { if (instSource) instSource.stop(); } catch(e) {}
+    try { if (vocSource) vocSource.stop(); } catch(e) {}
+    if (currentBgType === 'video') bgVideo.pause();
+    pauseSelectedIndex = 0;
+    updatePauseMenuUI();
+    pauseScreen.classList.remove('hidden');
+}
+
+function resumeGameWithCountdown() {
+    if (!isPlaying || !isPaused) return;
+    pauseScreen.classList.add('hidden');
+    isCountingDown = true;
+    
+    let count = 3;
+    pauseCountdownOverlay.innerText = count;
+    pauseCountdownOverlay.classList.remove('hidden');
+
+    const timer = setInterval(() => {
+        count--;
+        if (count > 0) {
+            pauseCountdownOverlay.innerText = count;
+        } else if (count === 0) {
+            pauseCountdownOverlay.innerText = "GO!";
+        } else {
+            clearInterval(timer);
+            pauseCountdownOverlay.classList.add('hidden');
+            isCountingDown = false;
+            executeResume();
+        }
+    }, 600);
+}
+
+function executeResume() {
+    instSource = audioCtx.createBufferSource();
+    instSource.buffer = instBuf;
+    instSource.playbackRate.value = activeRuntimeSettings.playbackSpeed;
+    instSource.connect(instGain);
+    if (vocBuf) {
+        vocSource = audioCtx.createBufferSource();
+        vocSource.buffer = vocBuf;
+        vocSource.playbackRate.value = activeRuntimeSettings.playbackSpeed;
+        vocSource.connect(vocGain);
+    }
+    startTime = audioCtx.currentTime - (pausedAt / activeRuntimeSettings.playbackSpeed);
+    instSource.start(0, pausedAt);
+    if (vocSource) vocSource.start(0, pausedAt);
+    if (currentBgType === 'video' && !isMobileMode) {
+        bgVideo.currentTime = Math.max(0, pausedAt);
+        bgVideo.playbackRate = activeRuntimeSettings.playbackSpeed;
+        bgVideo.play().catch(e => {});
+    }
+    isPaused = false;
+    document.body.classList.add('playing-active');
+    requestAnimationFrame(loop);
+}
+
+function updatePauseMenuUI() {
+    pauseBtns.forEach((btn, idx) => {
+        if (btn) btn.classList.toggle('active', idx === pauseSelectedIndex);
+    });
+}
+
+function triggerPauseAction(action) {
+    if (action === 'resume') resumeGameWithCountdown();
+    else if (action === 'restart') { stop(); start(); }
+    else if (action === 'end') stop();
+}
+
+pauseBtns.forEach((btn, idx) => {
+    if (!btn) return;
+    btn.onmouseenter = () => { pauseSelectedIndex = idx; updatePauseMenuUI(); };
+    btn.onclick = () => triggerPauseAction(btn.getAttribute('data-action'));
+});
+
+document.getElementById('mobile-pause-btn').onclick = pauseGame;
+
+function loop() {
+    if (!isPlaying || isPaused || isCountingDown) return;
+
+    const rawTime = (audioCtx.currentTime - startTime) * 1000 * activeRuntimeSettings.playbackSpeed;
+    songTime = rawTime - activeRuntimeSettings.songOffset;
+
+    ctx.fillStyle = '#08090d'; 
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (!isMobileMode) {
+        ctx.save();
+        ctx.globalAlpha = (activeRuntimeSettings.backgroundOpacity ?? 100) / 100;
+        if (currentBgType === 'image' && bgImage.complete && bgImage.naturalWidth !== 0) {
+            ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+        } else if (currentBgType === 'video' && bgVideo.readyState >= 2) {
+            ctx.drawImage(bgVideo, 0, 0, canvas.width, canvas.height);
+        }
+        ctx.restore();
+    }
+
+    const metrics = getReceptorMetrics();
+    opponentPressedState = [false, false, false, false];
+
+    activeNotes.forEach(n => {
+        if (n.holdLength > 0 && n.holding) {
+            if (n.isPlayer && !activeRuntimeSettings.botplay && !keyPressedState[n.lane]) {
+                n.holding = false; n.missed = true; totalMisses++; health -= 0.04;
+            } else if (songTime >= n.time + n.holdLength) {
+                n.holding = false; n.holdEnded = true; score += 50; health = Math.min(1, health + 0.02);
+            }
+            if (n.isPlayer && activeRuntimeSettings.botplay) keyPressedState[n.lane] = true;
+            if (!n.isPlayer) opponentPressedState[n.lane] = true;
+        }
+
+        const isDone = n.missed || (n.hit && !n.holding && (n.holdLength <= 0 || n.holdEnded));
+        if (isDone) return;
+
+        const diff = n.time - songTime;
+        const y = activeRuntimeSettings.downscroll ? metrics.y - (diff * activeRuntimeSettings.scrollSpeed) : metrics.y + (diff * activeRuntimeSettings.scrollSpeed);
+
+        if (!n.hit && diff < -150) { 
+            n.missed = true; 
+            if (n.isPlayer) { health -= 0.08; combo = 0; totalMisses++; totalNotesPassed++; } 
+        }
+
+        if (activeRuntimeSettings.botplay && n.isPlayer && !n.hit && diff <= 0) { 
+            n.hit = true; 
+            if (n.holdLength > 0) n.holding = true;
+            playHitSound(); combo++; totalHits++; totalNotesPassed++;
+            triggerRating(0, metrics.playerX(n.lane) + metrics.size / 2, metrics.y + metrics.size / 2, n.lane); 
+        }
+        if (!n.isPlayer && !n.hit && diff <= 0) { 
+            n.hit = true; 
+            if (n.holdLength > 0) n.holding = true;
+            opponentPressedState[n.lane] = true; 
+        }
+
+        if (!n.isPlayer && (isMobileMode || activeRuntimeSettings.middlescroll)) return;
+
+        const noteX = n.isPlayer ? metrics.playerX(n.lane) : metrics.opponentX(n.lane);
+
+        if (n.holdLength > 0) {
+            const diffEnd = (n.time + n.holdLength) - songTime;
+            const yEnd = activeRuntimeSettings.downscroll ? metrics.y - (diffEnd * activeRuntimeSettings.scrollSpeed) : metrics.y + (diffEnd * activeRuntimeSettings.scrollSpeed);
+            let yHead = n.holding ? metrics.y : y;
+            drawHoldTail(ctx, noteX, yHead, yEnd, metrics.size, n.lane, n.holding);
+        }
+
+        if (!n.hit && (y >= -100 && y <= canvas.height + 100)) {
+            drawNote(ctx, noteX, y, metrics.size, n.lane, n.isPlayer);
+        }
+    });
+
+    for (let i = 0; i < 8; i++) {
+        const lane = i % 4;
+        const isPlayer = i >= 4;
+        if (!isPlayer && (isMobileMode || activeRuntimeSettings.middlescroll)) continue;
+        const x = isPlayer ? metrics.playerX(lane) : metrics.opponentX(lane);
+        const pressed = isPlayer ? keyPressedState[lane] : opponentPressedState[lane];
+        drawReceptor(ctx, x, metrics.y, metrics.size, lane, pressed);
+    }
+
+    // Mobile Dynamic Compact HUD Render
+    if (isMobileMode) {
+        ctx.save();
+        ctx.fillStyle = "rgba(10, 12, 18, 0.85)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.lineWidth = 1;
+        ctx.fillRect(12, 12, canvas.width - 70, 48);
+        ctx.strokeRect(12, 12, canvas.width - 70, 48);
+
+        const acc = totalNotesPassed > 0 ? Math.round((totalHits / totalNotesPassed) * 100) : 100;
+
+        ctx.font = "bold 12px JetBrains Mono";
+        ctx.fillStyle = "#00d2ff";
+        ctx.fillText(`SCORE: ${score}`, 22, 30);
+
+        ctx.fillStyle = "#38ef7d";
+        ctx.fillText(`ACC: ${acc}%`, 22, 48);
+
+        ctx.fillStyle = totalMisses > 0 ? "#f9393f" : "#8d94a8";
+        ctx.fillText(`MISS: ${totalMisses}`, 150, 30);
+
+        ctx.fillStyle = "#ffd700";
+        ctx.fillText(`COMBO: ${combo}`, 150, 48);
+        ctx.restore();
+    } else {
+        // Desktop Miss Counter
+        const missX = activeRuntimeSettings.middlescroll ? 180 : canvas.width / 2;
+        const missY = activeRuntimeSettings.downscroll ? 200 : canvas.height - 200;
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(10, 12, 18, 0.85)";
+        ctx.strokeStyle = totalMisses > 0 ? "rgba(249, 57, 63, 0.8)" : "rgba(56, 239, 125, 0.8)";
+        ctx.lineWidth = 2;
+        ctx.fillRect(missX - 60, missY - 24, 120, 48);
+        ctx.strokeRect(missX - 60, missY - 24, 120, 48);
+
+        ctx.font = "bold 10px Outfit";
+        ctx.fillStyle = "#8d94a8";
+        ctx.fillText("MISSES", missX, missY - 10);
+
+        ctx.font = "bold 20px JetBrains Mono";
+        ctx.fillStyle = totalMisses > 0 ? "#f9393f" : "#38ef7d";
+        ctx.fillText(totalMisses, missX, missY + 10);
+        ctx.restore();
+    }
+
+    // Rating / Combo Render
+    ctx.save();
+    const uiX = canvas.width / 2;
+    const uiY = isMobileMode ? 140 : canvas.height / 2 - 50;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+    if (combo > 0 && !isMobileMode) {
+        ctx.fillStyle = comboUI.isFC ? "#ffd700" : "#ffffff";
+        ctx.font = "bold 36px Outfit";
+        ctx.fillText(combo, uiX, uiY + 50);
+    }
+
+    if (comboUI.alpha > 0) {
+        ctx.globalAlpha = comboUI.alpha;
+        comboUI.yOffset -= 1.5; 
+        if (comboUI.scale > 1.0) comboUI.scale -= 0.05;
+        comboUI.alpha -= 0.018; 
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `italic bold ${32 * comboUI.scale}px Outfit`;
+        ctx.fillText(comboUI.rating.toUpperCase(), uiX, uiY + comboUI.yOffset);
+    }
+    ctx.restore();
+
+    // Health Bar Render
+    const hbWidth = isMobileMode ? canvas.width - 32 : 600;
+    const hbX = isMobileMode ? 16 : (canvas.width - 600) / 2;
+    const hbY = isMobileMode ? canvas.height - 12 : canvas.height - 40;
+
+    ctx.fillStyle = '#10131e'; 
+    ctx.fillRect(hbX, hbY, hbWidth, 8);
+    ctx.fillStyle = health > 0.25 ? '#38ef7d' : '#f9393f'; 
+    ctx.fillRect(hbX + (hbWidth * (1 - health)), hbY, hbWidth * health, 8);
+    
+    if (health <= 0) stop();
+    requestAnimationFrame(loop);
+}
+
+/* --- KEYBOARD INPUT HANDLING --- */
+
+window.onkeydown = (e) => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+
+    if (isPaused) {
+        if (k === 'arrowup' || k === 'w') {
+            e.preventDefault();
+            pauseSelectedIndex = (pauseSelectedIndex - 1 + pauseBtns.length) % pauseBtns.length;
+            updatePauseMenuUI(); return;
+        }
+        if (k === 'arrowdown' || k === 's') {
+            e.preventDefault();
+            pauseSelectedIndex = (pauseSelectedIndex + 1) % pauseBtns.length;
+            updatePauseMenuUI(); return;
+        }
+        if (k === 'enter' || k === ' ') {
+            e.preventDefault();
+            triggerPauseAction(pauseBtns[pauseSelectedIndex].getAttribute('data-action')); return;
+        }
+        return;
+    }
+
+    if (k === 'enter') {
+        e.preventDefault();
+        if (isPlaying) pauseGame(); else if (!startBtn.disabled) start();
+        return;
+    }
+
+    if (k === ' ') { 
+        e.preventDefault(); 
+        if (isPlaying) stop(); else if (!startBtn.disabled) start();
+        return; 
+    }
+    if (k === 'r') { stop(); start(); return; }
+
+    const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
+    let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.indexOf(k);
+
+    if (lane !== -1 && !keyPressedState[lane]) {
+        pressLaneInput(lane, "kbd_" + lane);
+    }
+};
+
+window.onkeyup = (e) => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
+    let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.indexOf(k);
+    if (lane !== -1) releaseLaneInput(lane, "kbd_" + lane);
+};
+
+startBtn.onclick = start;
+mobileStartBtn.onclick = start;
+initAssets();
+</script>
+</body>
+</html>
