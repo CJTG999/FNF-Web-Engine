@@ -3,8 +3,10 @@ const ASSETS_TO_CACHE = [
   'FNFWE.html',
   'FNFWESettings.html',
   'manifest.json',
-  'FNFWE.png',
-  'index.html'
+  'favicon.png',
+  'index.html',
+  'packager.html',
+  'songpacktools.html'
 ];
 
 self.addEventListener('install', (e) => {
