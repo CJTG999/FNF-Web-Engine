@@ -466,8 +466,25 @@
         .toast-title {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 8px;
             color: var(--accent-green);
+        }
+
+        .toast-close-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0 0 0 8px;
+            margin: -4px -4px -4px 0;
+            transition: color 0.2s ease;
+        }
+
+        .toast-close-btn:hover {
+            color: var(--text-main);
         }
 
         .toast-progress-bar {
@@ -706,11 +723,11 @@
         <label>Master Volume <span class="val-tag" id="vol-master-val">100%</span></label>
         <input type="range" id="vol-master" min="0" max="1" step="0.01" value="1">
 
-        <label style="margin-top: 6px;">Instrumental <span class="val-tag" id="vol-inst-val">100%</span></label>
-        <input type="range" id="vol-inst" min="0" max="1" step="0.01" value="1">
+        <label style="margin-top: 6px;">Song Volume <span class="val-tag" id="vol-song-val">100%</span></label>
+        <input type="range" id="vol-song" min="0" max="1" step="0.01" value="1">
         
-        <label style="margin-top: 6px;">Vocals <span class="val-tag" id="vol-voc-val">100%</span></label>
-        <input type="range" id="vol-voc" min="0" max="1" step="0.01" value="1">
+        <label style="margin-top: 6px;">Hitsound Volume <span class="val-tag" id="vol-hitsound-val">50%</span></label>
+        <input type="range" id="vol-hitsound" min="0" max="1" step="0.01" value="0.5">
     </div>
 
     <div class="section-header">Track & Content</div>
@@ -866,8 +883,7 @@ const defaultSettings = {
     keyUp: "W",
     keyRight: "D",
     masterVolume: 100,
-    instrumentalVolume: 100,
-    vocalsVolume: 100,
+    songVolume: 100,
     hitSoundVolume: 50,
     fpsCounter: false,
     reducedFlashing: false,
@@ -1061,21 +1077,22 @@ function applySettingsToEngine() {
     ];
 
     const mVol = (activeRuntimeSettings.masterVolume ?? 100) / 100;
-    const iVol = (activeRuntimeSettings.instrumentalVolume ?? 100) / 100;
-    const vVol = (activeRuntimeSettings.vocalsVolume ?? 100) / 100;
+    const sVol = (activeRuntimeSettings.songVolume ?? 100) / 100;
+    const hVol = (activeRuntimeSettings.hitSoundVolume ?? 50) / 100;
 
     masterGain.gain.setTargetAtTime(mVol, audioCtx.currentTime, 0.05);
-    instGain.gain.setTargetAtTime(iVol, audioCtx.currentTime, 0.05);
-    vocGain.gain.setTargetAtTime(vVol, audioCtx.currentTime, 0.05);
+    instGain.gain.setTargetAtTime(sVol, audioCtx.currentTime, 0.05);
+    vocGain.gain.setTargetAtTime(sVol, audioCtx.currentTime, 0.05);
+    hitGain.gain.setTargetAtTime(hVol, audioCtx.currentTime, 0.05);
 
     const vm = document.getElementById('vol-master');
     if (vm) {
         vm.value = mVol;
-        document.getElementById('vol-inst').value = iVol;
-        document.getElementById('vol-voc').value = vVol;
+        document.getElementById('vol-song').value = sVol;
+        document.getElementById('vol-hitsound').value = hVol;
         document.getElementById('vol-master-val').innerText = Math.round(mVol * 100) + '%';
-        document.getElementById('vol-inst-val').innerText = Math.round(iVol * 100) + '%';
-        document.getElementById('vol-voc-val').innerText = Math.round(vVol * 100) + '%';
+        document.getElementById('vol-song-val').innerText = Math.round(sVol * 100) + '%';
+        document.getElementById('vol-hitsound-val').innerText = Math.round(hVol * 100) + '%';
         document.getElementById('speed-slider').value = activeRuntimeSettings.scrollSpeed;
         document.getElementById('speed-val').innerText = Number(activeRuntimeSettings.scrollSpeed).toFixed(2) + 'x';
         document.getElementById('playspeed-slider').value = activeRuntimeSettings.playbackSpeed;
@@ -1128,17 +1145,28 @@ window.addEventListener("fnfwe-settings-changed", e => {
 /* --- UI UTILITIES & TOAST PIPELINE --- */
 
 function showToast(message, hasProgress = false) {
+    if (isPlaying) return;
     const container = document.getElementById('toast-container');
     const toast = document.createElement('div');
     toast.className = 'toast-item';
     
-    let html = `<div class="toast-title"><span>✓</span> ${message}</div>`;
+    let html = `<div class="toast-title"><span><span>✓</span> ${message}</span><button class="toast-close-btn" aria-label="Close notification">✕</button></div>`;
     if (hasProgress) {
         html += `<div class="toast-progress-bar"><div class="toast-progress-fill"></div></div>`;
     }
     toast.innerHTML = html;
     container.appendChild(toast);
     
+    const dismissToast = () => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+    };
+
+    toast.querySelector('.toast-close-btn').onclick = (e) => {
+        e.stopPropagation();
+        dismissToast();
+    };
+
     setTimeout(() => toast.classList.add('show'), 10);
 
     const progressBar = toast.querySelector('.toast-progress-bar');
@@ -1148,14 +1176,19 @@ function showToast(message, hasProgress = false) {
         progressBar.style.display = 'block';
     }
 
+    if (!hasProgress) {
+        setTimeout(() => {
+            dismissToast();
+        }, 3000);
+    }
+
     return {
         updateProgress: (percent) => {
             if (progressFill) progressFill.style.width = Math.min(100, Math.max(0, percent)) + '%';
         },
-        remove: (delay = 2400) => {
+        remove: (delay = 3000) => {
             setTimeout(() => {
-                toast.classList.remove('show');
-                setTimeout(() => toast.remove(), 300);
+                dismissToast();
             }, delay);
         }
     };
@@ -1249,7 +1282,7 @@ async function scanAndLoadSongpacks() {
         try {
             const response = await fetch(`./songpacks/${fileName}`);
             if (!response.ok) {
-                toast.remove(500);
+                if (toast) toast.remove(500);
                 continue;
             }
             const contentLength = response.headers.get('content-length');
@@ -1264,26 +1297,26 @@ async function scanAndLoadSongpacks() {
                 if (done) break;
                 chunks.push(value);
                 loadedBytes += value.length;
-                if (totalBytes > 0) {
+                if (totalBytes > 0 && toast) {
                     toast.updateProgress((loadedBytes / totalBytes) * 100);
                 }
             }
             
             let blob = new Blob(chunks);
             let arrayBuffer = await blob.arrayBuffer();
-            toast.updateProgress(100);
+            if (toast) toast.updateProgress(100);
 
             const packId = "auto_pack_" + fileName;
             await saveWemToDB(packId, packName, arrayBuffer);
             const addedCount = await loadSongpackArchive(arrayBuffer, packName, packId);
             
             if (addedCount > 0) {
-                toast.remove(1500);
+                if (toast) toast.remove(1500);
             } else {
-                toast.remove(500);
+                if (toast) toast.remove(500);
             }
         } catch (err) {
-            toast.remove(500);
+            if (toast) toast.remove(500);
         }
     }
 }
@@ -1533,8 +1566,9 @@ function getReceptorMetrics() {
     } else {
         const size = 100;
         const sY = activeRuntimeSettings.downscroll ? stageHeight - size - 60 : 100;
-        const playerXOffset = activeRuntimeSettings.middlescroll ? (stageWidth - 440) / 2 : stageWidth - 480;
-        const opponentXOffset = 60;
+        const centerOffset = stageWidth / 2;
+        const playerXOffset = activeRuntimeSettings.middlescroll ? centerOffset - 220 : centerOffset + 40;
+        const opponentXOffset = centerOffset - 480;
         return {
             playerX: (lane) => playerXOffset + (lane * 110),
             opponentX: (lane) => opponentXOffset + (lane * 110),
@@ -1726,15 +1760,15 @@ mainStage.addEventListener('pointercancel', processPointerEvent);
 /* --- EVENT LISTENERS & UI BINDINGS --- */
 
 document.getElementById('vol-master').oninput = (e) => {
-    appSettings.masterVolume = Math.round(e.target.value * 100);
+    appSettings.masterVolume = Math.round(parseFloat(e.target.value) * 100);
     applySettingsToEngine(); saveSettingsToStorage();
 };
-document.getElementById('vol-inst').oninput = (e) => {
-    appSettings.instrumentalVolume = Math.round(e.target.value * 100);
+document.getElementById('vol-song').oninput = (e) => {
+    appSettings.songVolume = Math.round(parseFloat(e.target.value) * 100);
     applySettingsToEngine(); saveSettingsToStorage();
 };
-document.getElementById('vol-voc').oninput = (e) => {
-    appSettings.vocalsVolume = Math.round(e.target.value * 100);
+document.getElementById('vol-hitsound').oninput = (e) => {
+    appSettings.hitSoundVolume = Math.round(parseFloat(e.target.value) * 100);
     applySettingsToEngine(); saveSettingsToStorage();
 };
 
@@ -1766,7 +1800,7 @@ document.getElementById('mobile-speed-slider').oninput = (e) => {
     applySettingsToEngine(); saveSettingsToStorage();
 };
 document.getElementById('mobile-vol-slider').oninput = (e) => {
-    appSettings.masterVolume = Math.round(e.target.value * 100);
+    appSettings.masterVolume = Math.round(parseFloat(e.target.value) * 100);
     applySettingsToEngine(); saveSettingsToStorage();
 };
 
@@ -1858,6 +1892,9 @@ async function start() {
     health = 0.5; score = 0; combo = 0; totalMisses = 0; totalHits = 0; totalNotesPassed = 0;
     splashes = [];
     clearAllTouchInputs();
+
+    const toastContainer = document.getElementById('toast-container');
+    if (toastContainer) toastContainer.innerHTML = '';
     
     activeNotes = notes.map(n => ({...n, hit: false, missed: false, holding: false, holdEnded: false}));
     
