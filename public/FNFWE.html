@@ -1,0 +1,2565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- iOS / Web App Metadata -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FNFWE">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#050608">
+    
+    <title>FNF Web Engine 1.0</title>
+    <link rel="icon" type="image/png" href="/FNFWE.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #050608;
+            --bg-panel: rgba(14, 16, 24, 0.88);
+            --bg-card: rgba(22, 25, 38, 0.7);
+            --bg-input: #10131e;
+            
+            --accent-purple: #8d5cff;
+            --accent-cyan: #00d2ff;
+            --accent-magenta: #f9393f;
+            --accent-green: #38ef7d;
+            --accent-yellow: #ffd700;
+            
+            --text-main: #f4f6ff;
+            --text-muted: #8d94a8;
+            --text-dim: #525868;
+            
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-accent: rgba(141, 92, 255, 0.3);
+            
+            --glow-purple: 0 0 25px rgba(141, 92, 255, 0.25);
+            --glow-cyan: 0 0 25px rgba(0, 210, 255, 0.25);
+            --glow-green: 0 0 20px rgba(56, 239, 125, 0.25);
+            
+            --sidebar-width: 320px;
+            --radius-main: 16px;
+            --radius-sm: 8px;
+            --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            touch-action: none;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* --- SIDEBAR PANEL (DESKTOP) --- */
+        #sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+            background: var(--bg-panel);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            padding: calc(24px + var(--safe-top)) 18px calc(24px + var(--safe-bottom)) calc(18px + var(--safe-left));
+            z-index: 10;
+            overflow-y: auto;
+            position: relative;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+        }
+
+        #sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+        #sidebar::-webkit-scrollbar-thumb {
+            background: var(--border-subtle);
+            border-radius: 4px;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 18px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+            font-size: 14px;
+            color: #050608;
+            box-shadow: var(--glow-purple);
+            letter-spacing: -1px;
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #fff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-version {
+            font-size: 10px;
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            background: rgba(0, 210, 255, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 210, 255, 0.2);
+            display: inline-block;
+            margin-top: 2px;
+        }
+
+        .section-header {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin: 18px 0 10px 4px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+            background: var(--bg-card);
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-subtle);
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        label .val-tag {
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            font-size: 11px;
+        }
+
+        select, input[type="text"], input[type="file"] {
+            background: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            outline: none;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 2px rgba(141, 92, 255, 0.2);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-purple);
+            cursor: pointer;
+            box-shadow: var(--glow-purple);
+            transition: transform 0.1s ease;
+        }
+
+        .btn-ui {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            width: 100%;
+            text-decoration: none;
+        }
+
+        .btn-ui:hover, .btn-ui:active {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-ui.active-toggle {
+            background: rgba(141, 92, 255, 0.15);
+            border-color: var(--accent-purple);
+            color: #fff;
+            box-shadow: var(--glow-purple);
+        }
+
+        .btn-ui.danger {
+            background: rgba(249, 57, 63, 0.1);
+            border-color: rgba(249, 57, 63, 0.3);
+            color: #ff8888;
+        }
+
+        .btn-studio-link {
+            background: linear-gradient(135deg, rgba(141, 92, 255, 0.2), rgba(0, 210, 255, 0.1));
+            border: 1px solid var(--border-accent);
+            color: #fff;
+            font-weight: 700;
+            margin-top: 15px;
+            padding: 12px;
+            box-shadow: var(--glow-purple);
+        }
+
+        .keybind-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .keybind-grid input {
+            text-align: center;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 6px 0;
+        }
+
+        /* --- MAIN GAME STAGE --- */
+        #main-stage {
+            flex-grow: 1;
+            position: relative;
+            background: #08090d;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas#game {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #08090d;
+            display: block;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 6, 8, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .pack-progress-box {
+            width: 100%;
+            background: rgba(22, 25, 38, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin-top: 8px;
+            text-align: left;
+        }
+
+        .pack-progress-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .pack-progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .pack-progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan));
+            transition: width 0.15s ease;
+        }
+
+        .btn-start {
+            padding: 18px 48px;
+            font-size: 20px;
+            font-weight: 800;
+            font-family: var(--font-sans);
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, var(--accent-green), #00b0ff);
+            color: #000;
+            border: none;
+            border-radius: var(--radius-main);
+            cursor: pointer;
+            box-shadow: var(--glow-green);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            min-height: 52px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-start:disabled {
+            background: #222530;
+            color: var(--text-dim);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .pause-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-accent);
+            padding: 28px 20px;
+            border-radius: 24px;
+            box-shadow: var(--glow-purple);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 90%;
+            max-width: 340px;
+            gap: 12px;
+        }
+
+        .pause-btn {
+            padding: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            text-align: center;
+            min-height: 48px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pause-btn.active, .pause-btn:active {
+            background: var(--accent-purple);
+            border-color: var(--accent-purple);
+            color: #fff;
+            box-shadow: var(--glow-purple);
+        }
+
+        #countdown-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 55;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 96px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 30px var(--accent-cyan);
+            pointer-events: none;
+            background: rgba(5, 6, 8, 0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        #countdown-overlay.hidden {
+            display: none;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: calc(24px + var(--safe-bottom));
+            right: calc(24px + var(--safe-right));
+            background: rgba(14, 16, 24, 0.95);
+            border: 1px solid var(--accent-green);
+            color: var(--accent-green);
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 13px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 1000;
+            box-shadow: var(--glow-green);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        #calib-modal {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-accent);
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: center;
+            width: 90%;
+            max-width: 420px;
+            text-align: center;
+            box-shadow: var(--glow-purple);
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border-subtle);
+            border-top: 4px solid var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* MOBILE TOP BAR */
+        #mobile-top-bar {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: calc(52px + var(--safe-top));
+            padding-top: var(--safe-top);
+            padding-left: calc(12px + var(--safe-left));
+            padding-right: calc(12px + var(--safe-right));
+            background: rgba(8, 9, 13, 0.95);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--border-subtle);
+            z-index: 60;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .mobile-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mobile-brand-logo {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+            font-size: 10px;
+            color: #050608;
+        }
+
+        .mobile-brand-title {
+            font-weight: 800;
+            font-size: 14px;
+            color: #fff;
+        }
+
+        .mobile-status-tag {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .mobile-bar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mobile-icon-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-subtle);
+            color: #fff;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-size: 16px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .mobile-icon-btn:active {
+            background: rgba(141, 92, 255, 0.3);
+            border-color: var(--accent-purple);
+        }
+
+        #mobile-drawer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 150;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        #mobile-drawer.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .mobile-drawer-content {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 85%;
+            max-width: 340px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border-accent);
+            padding: calc(16px + var(--safe-top)) 18px calc(16px + var(--safe-bottom)) calc(18px + var(--safe-left));
+            overflow-y: auto;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #mobile-drawer.open .mobile-drawer-content {
+            transform: translateX(0);
+        }
+
+        .drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        /* ORIENTATION ROTATE OVERLAY */
+        #orientation-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 6, 8, 0.96);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            z-index: 200;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        #orientation-overlay .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            animation: pulseRotate 2s infinite ease-in-out;
+        }
+
+        @keyframes pulseRotate {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(90deg) scale(1.1); }
+        }
+
+        /* DETECT MOBILE GAMEPLAY MODE CONDITIONAL STYLES */
+        body.is-mobile-mode #sidebar {
+            display: none !important;
+        }
+
+        body.is-mobile-mode #mobile-top-bar {
+            display: flex;
+        }
+
+        body.is-mobile-mode #mobile-drawer {
+            display: block;
+        }
+
+        body.is-mobile-mode #main-stage {
+            padding-top: calc(52px + var(--safe-top));
+        }
+
+        body.playing-active #mobile-top-bar {
+            display: none !important;
+        }
+
+        #bg-video, #bg-image { display: none; }
+    </style>
+</head>
+<body>
+
+<video id="bg-video" playsinline loop muted crossorigin="anonymous"></video>
+<img id="bg-image" crossorigin="anonymous" />
+
+<!-- MOBILE TOP BAR -->
+<div id="mobile-top-bar">
+    <div class="mobile-brand">
+        <button id="mobile-menu-btn" class="mobile-icon-btn" aria-label="Open Navigation Menu">☰</button>
+        <div class="mobile-brand-logo">FNF</div>
+        <div>
+            <div class="mobile-brand-title">FNFWE Mobile</div>
+            <div id="mobile-status-tag" class="mobile-status-tag">Ready</div>
+        </div>
+    </div>
+    <div class="mobile-bar-actions">
+        <button id="mobile-pause-btn" class="mobile-icon-btn" style="display: none;" aria-label="Pause Game">⏸</button>
+        <button id="mobile-quick-settings-btn" class="mobile-icon-btn" aria-label="Quick Settings">⚙</button>
+    </div>
+</div>
+
+<!-- MOBILE SLIDE-OUT DRAWER MENU -->
+<div id="mobile-drawer">
+    <div class="mobile-drawer-content">
+        <div class="drawer-header">
+            <div style="font-weight: 800; font-size: 16px; color: #fff;">Navigation & Controls</div>
+            <button id="mobile-drawer-close" class="mobile-icon-btn" style="width: 30px; height: 30px;">✕</button>
+        </div>
+
+        <div class="section-header">Quick Mobile Config</div>
+        <div class="input-group">
+            <label>Scroll Speed <span class="val-tag" id="m-speed-val">1.60x</span></label>
+            <input type="range" id="m-speed-slider" min="0.1" max="5" step="0.05" value="1.6">
+
+            <label style="margin-top: 6px;">Playback Rate <span class="val-tag" id="m-playspeed-val">1.00x</span></label>
+            <input type="range" id="m-playspeed-slider" min="0.1" max="2.0" step="0.05" value="1.0">
+
+            <label style="margin-top: 6px;">Volume <span class="val-tag" id="m-vol-val">100%</span></label>
+            <input type="range" id="m-vol-slider" min="0" max="1" step="0.01" value="1">
+
+            <label style="margin-top: 6px;">Note Style / Skin</label>
+            <select id="m-note-style-select">
+                <option value="Arrows">Arrows</option>
+                <option value="Triangles">Triangles</option>
+                <option value="Circles">Circles</option>
+                <option value="Squares">Squares</option>
+            </select>
+        </div>
+
+        <div class="input-group" style="gap: 6px;">
+            <button id="m-scroll-toggle" class="btn-ui" style="opacity: 0.7; cursor: not-allowed;" disabled>Mobile Downscroll: LOCKED ON</button>
+            <button id="m-bot-toggle" class="btn-ui">Botplay: OFF</button>
+            <button id="m-ghost-toggle" class="btn-ui">Ghost Tapping: ON</button>
+        </div>
+
+        <div class="section-header">Track Selection</div>
+        <div class="input-group">
+            <label>Track / Preset</label>
+            <select id="m-preset-select">
+                <option value="">-- Choose a Song --</option>
+                <option value="guns">Guns (Week 7)</option>
+            </select>
+        </div>
+
+        <a href="/FNFWESettings.html" class="btn-ui btn-studio-link">
+            <span>⚙</span> Advanced Settings
+        </a>
+    </div>
+</div>
+
+<!-- MAIN SIDEBAR UI (DESKTOP) -->
+<div id="sidebar">
+    <div class="brand-container">
+        <div class="brand-logo">FNF</div>
+        <div>
+            <div class="brand-title">FNF Web Engine</div>
+            <span class="brand-version">v3.0.0</span>
+        </div>
+    </div>
+
+    <div class="section-header">Audio & Mixer</div>
+    <div class="input-group">
+        <label>Master Volume <span class="val-tag" id="vol-master-val">100%</span></label>
+        <input type="range" id="vol-master" min="0" max="1" step="0.01" value="1">
+
+        <label style="margin-top: 6px;">Instrumental <span class="val-tag" id="vol-inst-val">100%</span></label>
+        <input type="range" id="vol-inst" min="0" max="1" step="0.01" value="1">
+        
+        <label style="margin-top: 6px;">Vocals <span class="val-tag" id="vol-voc-val">100%</span></label>
+        <input type="range" id="vol-voc" min="0" max="1" step="0.01" value="1">
+        
+        <label style="margin-top: 6px;">Hit Sounds <span class="val-tag" id="vol-hit-val">50%</span></label>
+        <input type="range" id="vol-hit" min="0" max="1" step="0.01" value="0.5">
+    </div>
+
+    <div class="section-header">Quick Gameplay</div>
+    <div class="input-group">
+        <label>Note Style / Skin</label>
+        <select id="note-style-select">
+            <option value="Arrows">Arrows</option>
+            <option value="Triangles">Triangles</option>
+            <option value="Circles">Circles</option>
+            <option value="Squares">Squares</option>
+        </select>
+
+        <label style="margin-top: 6px;">Scroll Speed <span class="val-tag" id="speed-val">1.60x</span></label>
+        <input type="range" id="speed-slider" min="0.1" max="5" step="0.05" value="1.6">
+        
+        <label style="margin-top: 6px;">Playback Rate <span class="val-tag" id="playspeed-val">1.00x</span></label>
+        <input type="range" id="playspeed-slider" min="0.1" max="2.0" step="0.05" value="1.0">
+
+        <label style="margin-top: 6px;">Song Offset <span class="val-tag" id="offset-val">0 ms</span></label>
+        <input type="range" id="offset-slider" min="-500" max="500" step="1" value="0">
+    </div>
+
+    <div class="input-group" style="gap: 6px;">
+        <button id="scroll-toggle" class="btn-ui">Downscroll: OFF</button>
+        <button id="middle-toggle" class="btn-ui">Middlescroll: OFF</button>
+        <button id="bot-toggle" class="btn-ui">Botplay: OFF</button>
+        <button id="ghost-toggle" class="btn-ui">Ghost Tapping: ON</button>
+    </div>
+
+    <div class="section-header">Content & Song Select</div>
+    <div class="input-group">
+        <label>Track / Preset</label>
+        <select id="preset-select">
+            <option value="">-- Choose a Song --</option>
+            <option value="guns">Guns (Week 7)</option>
+        </select>
+        <button id="delete-preset-btn" class="btn-ui danger" style="margin-top: 4px;">Delete Songpack</button>
+    </div>
+
+    <div class="input-group">
+        <label>Import Songpack (.wem / .zip)</label>
+        <input type="file" id="songpack-up" accept=".wem,.zip">
+    </div>
+
+    <div class="input-group">
+        <label>Manual Uploads</label>
+        <input type="file" id="inst-up" accept="audio/*" style="margin-bottom: 4px;" title="Upload Instrumental">
+        <input type="file" id="voc-up" accept="audio/*" style="margin-bottom: 4px;" title="Upload Vocals">
+        <input type="file" id="chart-up" accept=".json" title="Upload Chart JSON">
+    </div>
+
+    <div class="section-header">Media & Visuals</div>
+    <div class="input-group">
+        <label>Background Media</label>
+        <input type="file" id="bg-file-up" accept="image/*,video/*">
+        <button id="bg-clear-btn" class="btn-ui" style="margin-top: 4px;">Clear Background</button>
+    </div>
+
+    <div class="section-header">Controls Summary</div>
+    <div class="input-group">
+        <label>Keybinds (L, D, U, R)</label>
+        <div class="keybind-grid">
+            <input type="text" id="key-0" value="A" maxlength="1">
+            <input type="text" id="key-1" value="S" maxlength="1">
+            <input type="text" id="key-2" value="W" maxlength="1">
+            <input type="text" id="key-3" value="D" maxlength="1">
+        </div>
+    </div>
+
+    <a href="/FNFWESettings.html" class="btn-ui btn-studio-link">
+        <span style="font-size: 14px;">⚙</span> Settings Studio
+    </a>
+</div>
+
+<!-- GAME CANVAS & OVERLAYS STAGE -->
+<div id="main-stage">
+    <div id="orientation-overlay">
+        <div class="icon">📱</div>
+        <h3 style="margin: 0 0 8px 0; color: #fff;">Please Rotate Your Device</h3>
+        <p style="margin: 0; font-size: 13px; color: var(--text-muted); max-width: 260px;">
+            Mobile Gameplay Mode is optimized specifically for Portrait Orientation.
+        </p>
+    </div>
+
+    <!-- Countdown Overlay for Resuming -->
+    <div id="countdown-overlay" class="hidden">3</div>
+
+    <!-- Initial Loading Overlay -->
+    <div id="loading-screen" class="overlay">
+        <div class="spinner"></div>
+        <div style="color: var(--text-main); font-size: 20px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px;">LOADING ENGINE</div>
+        <div id="loading-status" style="color: var(--text-muted); font-family: var(--font-mono); font-size: 12px;">Initializing systems...</div>
+        <div id="pack-progress-list" style="width: 100%; max-width: 420px; max-height: 250px; overflow-y: auto; margin-top: 15px; padding-right: 4px;"></div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="start-screen" class="overlay">
+        <button id="start-btn" class="btn-start" disabled>SELECT SONG</button>
+        <p style="color: var(--text-muted); margin-top: 18px; font-family: var(--font-mono); font-size: 12px; text-align: center; max-width: 320px;">
+            Tap anywhere to initialize audio engine. Bound keys or touch receptors to play.
+        </p>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-screen" class="overlay hidden">
+        <div class="pause-card">
+            <h2 style="margin: 0 0 10px 0; font-size: 28px; font-weight: 900; letter-spacing: 2px;">PAUSED</h2>
+            <div id="pause-menu" style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                <button class="pause-btn active" id="pause-btn-resume" data-action="resume">RESUME</button>
+                <button class="pause-btn" id="pause-btn-restart" data-action="restart">RESTART</button>
+                <a href="/FNFWESettings.html" class="pause-btn" id="pause-btn-settings">SETTINGS STUDIO</a>
+                <button class="pause-btn" id="pause-btn-end" data-action="end">EXIT TO MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Offset Calibration Modal -->
+    <div id="calib-screen" class="overlay hidden">
+        <div id="calib-modal">
+            <h3 style="margin: 0; color: var(--accent-cyan); font-size: 20px;">OFFSET CALIBRATION</h3>
+            <p style="font-size: 12px; color: var(--text-muted); margin: 0;">Tap spacebar or the beat button in rhythm with the metronome ticks.</p>
+            <div style="font-size: 28px; font-weight: 800; color: var(--accent-purple); font-family: var(--font-mono);" id="calib-bpm-text">120 BPM</div>
+            <button id="calib-tap-btn" class="btn-ui" style="padding: 14px; font-size: 15px; font-weight: 800; background: var(--bg-card);">TAP TO BEAT</button>
+            <div style="width: 100%;">
+                <label>Current Offset: <span class="val-tag" id="calib-offset-val">0 ms</span></label>
+                <input type="range" id="calib-slider" min="-500" max="500" step="1" value="0">
+            </div>
+            <button id="calib-close-btn" class="btn-ui" style="background: var(--accent-purple); color: #fff; font-weight: 700;">SAVE & CLOSE</button>
+        </div>
+    </div>
+
+    <canvas id="game"></canvas>
+</div>
+
+<div id="toast"><span>✓</span> Engine Loaded Successfully</div>
+
+<script>
+/* ==========================================================================
+   FNF WEB ENGINE - CORE ENGINE & TOUCH RECEPTOR SYSTEM
+   ========================================================================== */
+
+const STORAGE_KEY = "fnfwe_settings";
+
+const defaultSettings = {
+    downscroll: false,
+    middlescroll: false,
+    ghostTapping: true,
+    botplay: false,
+    noteSplashes: true,
+    holdAnimation: true,
+    playbackSpeed: 1.0,
+    songOffset: 0,
+    scrollSpeed: 1.6,
+    noteStyle: "Arrows",
+    keyLeft: "A",
+    keyDown: "S",
+    keyUp: "W",
+    keyRight: "D",
+    masterVolume: 100,
+    instrumentalVolume: 100,
+    vocalsVolume: 100,
+    hitSoundVolume: 50,
+    fpsCounter: false,
+    reducedFlashing: false,
+    uiScale: 1.0,
+    colorLeft: "#c24b99",
+    colorDown: "#00d7e8",
+    colorUp: "#73e85c",
+    colorRight: "#ff5264",
+    backgroundMode: "Songpack Default",
+    backgroundVideo: true,
+    backgroundOpacity: 100,
+    quality: "Balanced",
+    particles: true,
+    lowPower: false
+};
+
+let appSettings = { ...defaultSettings };
+let keys = ['a', 's', 'w', 'd'];
+let colors = ['#c24b99', '#00d7e8', '#73e85c', '#ff5264'];
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const startBtn = document.getElementById('start-btn');
+const startScreen = document.getElementById('start-screen');
+const pauseScreen = document.getElementById('pause-screen');
+const countdownOverlay = document.getElementById('countdown-overlay');
+const calibScreen = document.getElementById('calib-screen');
+const loadingScreen = document.getElementById('loading-screen');
+const loadingStatus = document.getElementById('loading-status');
+const orientationOverlay = document.getElementById('orientation-overlay');
+
+const pauseBtns = [
+    document.getElementById('pause-btn-resume'),
+    document.getElementById('pause-btn-restart'),
+    document.getElementById('pause-btn-settings'),
+    document.getElementById('pause-btn-end')
+];
+
+const bgVideo = document.getElementById('bg-video');
+const bgImage = document.getElementById('bg-image');
+let currentBgType = null;
+
+// Mobile Detection & Runtime Mode State
+let isMobileMode = false;
+
+function detectMobileMode() {
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    const isSmallPortrait = window.innerWidth <= 850 && window.innerHeight > window.innerWidth;
+    const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    
+    isMobileMode = isTouchDevice || mobileUA || isSmallPortrait;
+
+    if (isMobileMode) {
+        document.body.classList.add('is-mobile-mode');
+    } else {
+        document.body.classList.remove('is-mobile-mode');
+    }
+
+    checkOrientation();
+    resizeCanvas();
+}
+
+function checkOrientation() {
+    if (isMobileMode && window.innerWidth > window.innerHeight && isPlaying) {
+        orientationOverlay.style.display = 'flex';
+    } else {
+        orientationOverlay.style.display = 'none';
+    }
+}
+
+window.addEventListener('resize', () => {
+    detectMobileMode();
+});
+window.addEventListener('orientationchange', () => {
+    setTimeout(detectMobileMode, 150);
+});
+
+// Audio Architecture
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const masterGain = audioCtx.createGain();
+masterGain.connect(audioCtx.destination);
+
+const instGain = audioCtx.createGain();
+const vocGain = audioCtx.createGain();
+const hitGain = audioCtx.createGain();
+instGain.connect(masterGain);
+vocGain.connect(masterGain);
+hitGain.connect(masterGain);
+
+const BUILT_IN_PRESETS = {
+    guns: {
+        name: "Guns (Week 7)",
+        inst: "https://codehs.com/uploads/6a1397376b9e9e043c3a06c363d43aa4",
+        voc: "https://codehs.com/uploads/036b51f0e018e8a9461289c5d1f948b3",
+        chart: "https://codehs.com/uploads/2a7c94ee757ab992ca21bef7dd1ff91d"
+    }
+};
+
+let importedPackSongs = {};
+const HITSOUND_URL = "https://codehs.com/uploads/09743623372843dc76af5b7736be6680";
+const ARROW_PNG_URL = "https://codehs.com/uploads/18203ab3287b8e13f9dbfa755b53691e";
+
+let instBuf, vocBuf, hitSoundBuf, instSource, vocSource;
+let isPlaying = false, isPaused = false, isCountingDown = false, startTime = 0, pausedAt = 0, songTime = 0;
+
+let pauseSelectedIndex = 0;
+let notes = [], activeNotes = [];
+let splashes = [];
+let health = 0.5, score = 0, combo = 0, totalMisses = 0;
+
+let comboUI = { rating: "", alpha: 0, scale: 1, yOffset: 0, isFC: true };
+let arrowSheet = new Image();
+let atlasData = {};
+let tintCache = [null, null, null, null];
+let receptorCache = [null, null, null, null];
+
+let keyPressedState = [false, false, false, false];
+let opponentPressedState = [false, false, false, false];
+let activeTouchPointers = new Map();
+
+function resizeCanvas() {
+    const stage = document.getElementById('main-stage');
+    if (!stage) return;
+    canvas.width = stage.clientWidth || 1280;
+    canvas.height = stage.clientHeight || 720;
+}
+
+function createPackProgressBar(id, name) {
+    const list = document.getElementById('pack-progress-list');
+    if (!list) return;
+
+    let box = document.getElementById(`pack-box-${id}`);
+    if (box) return;
+
+    box = document.createElement('div');
+    box.id = `pack-box-${id}`;
+    box.className = 'pack-progress-box';
+    box.innerHTML = `
+        <div class="pack-progress-title">
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px;">${name}</span>
+            <span id="pack-status-${id}" style="font-family: var(--font-mono); font-size: 10px; color: var(--accent-cyan);">0%</span>
+        </div>
+        <div class="pack-progress-bar-bg">
+            <div id="pack-bar-${id}" class="pack-progress-bar-fill"></div>
+        </div>
+    `;
+    list.appendChild(box);
+}
+
+function updatePackProgress(id, percent, statusText) {
+    const bar = document.getElementById(`pack-bar-${id}`);
+    const status = document.getElementById(`pack-status-${id}`);
+    const safePct = Math.min(100, Math.max(0, percent));
+    
+    if (bar) bar.style.width = safePct + '%';
+    if (status) {
+        status.innerText = statusText ? statusText : Math.round(safePct) + '%';
+        if (safePct >= 100) status.style.color = "var(--accent-green)";
+    }
+}
+
+async function fetchWithProgress(url, onProgress) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+    const contentLength = response.headers.get('content-length');
+    
+    if (!contentLength) {
+        const buf = await response.arrayBuffer();
+        if (onProgress) onProgress(100);
+        return buf;
+    }
+
+    const total = parseInt(contentLength, 10);
+    let loaded = 0;
+    const reader = response.body.getReader();
+    const chunks = [];
+
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        if (onProgress) onProgress((loaded / total) * 100);
+    }
+
+    const allChunks = new Uint8Array(loaded);
+    let position = 0;
+    for (let chunk of chunks) {
+        allChunks.set(chunk, position);
+        position += chunk.length;
+    }
+    return allChunks.buffer;
+}
+
+function loadSettingsFromStorage() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            appSettings = { ...defaultSettings, ...JSON.parse(raw) };
+        } else {
+            appSettings = { ...defaultSettings };
+        }
+    } catch (e) {
+        appSettings = { ...defaultSettings };
+    }
+    applySettingsToEngine();
+}
+
+function saveSettingsToStorage() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appSettings));
+        window.dispatchEvent(new CustomEvent("fnfwe-settings-changed", { detail: appSettings }));
+    } catch(e) {}
+}
+
+function applySettingsToEngine() {
+    keys = [
+        (appSettings.keyLeft || "A").toLowerCase(),
+        (appSettings.keyDown || "S").toLowerCase(),
+        (appSettings.keyUp || "W").toLowerCase(),
+        (appSettings.keyRight || "D").toLowerCase()
+    ];
+
+    document.getElementById('key-0').value = keys[0].toUpperCase();
+    document.getElementById('key-1').value = keys[1].toUpperCase();
+    document.getElementById('key-2').value = keys[2].toUpperCase();
+    document.getElementById('key-3').value = keys[3].toUpperCase();
+
+    colors = [
+        appSettings.colorLeft || "#c24b99",
+        appSettings.colorDown || "#00d7e8",
+        appSettings.colorUp || "#73e85c",
+        appSettings.colorRight || "#ff5264"
+    ];
+
+    const mVol = (appSettings.masterVolume ?? 100) / 100;
+    const iVol = (appSettings.instrumentalVolume ?? 100) / 100;
+    const vVol = (appSettings.vocalsVolume ?? 100) / 100;
+    const hVol = (appSettings.hitSoundVolume ?? 50) / 100;
+
+    masterGain.gain.setTargetAtTime(mVol, audioCtx.currentTime, 0.05);
+    instGain.gain.setTargetAtTime(iVol, audioCtx.currentTime, 0.05);
+    vocGain.gain.setTargetAtTime(vVol, audioCtx.currentTime, 0.05);
+    hitGain.gain.setTargetAtTime(hVol, audioCtx.currentTime, 0.05);
+
+    document.getElementById('vol-master').value = mVol;
+    document.getElementById('vol-inst').value = iVol;
+    document.getElementById('vol-voc').value = vVol;
+    document.getElementById('vol-hit').value = hVol;
+
+    document.getElementById('vol-master-val').innerText = Math.round(mVol * 100) + '%';
+    document.getElementById('vol-inst-val').innerText = Math.round(iVol * 100) + '%';
+    document.getElementById('vol-voc-val').innerText = Math.round(vVol * 100) + '%';
+    document.getElementById('vol-hit-val').innerText = Math.round(hVol * 100) + '%';
+
+    document.getElementById('speed-slider').value = appSettings.scrollSpeed;
+    document.getElementById('speed-val').innerText = Number(appSettings.scrollSpeed).toFixed(2) + 'x';
+    document.getElementById('m-speed-slider').value = appSettings.scrollSpeed;
+    document.getElementById('m-speed-val').innerText = Number(appSettings.scrollSpeed).toFixed(2) + 'x';
+
+    document.getElementById('playspeed-slider').value = appSettings.playbackSpeed;
+    document.getElementById('playspeed-val').innerText = Number(appSettings.playbackSpeed).toFixed(2) + 'x';
+    document.getElementById('m-playspeed-slider').value = appSettings.playbackSpeed;
+    document.getElementById('m-playspeed-val').innerText = Number(appSettings.playbackSpeed).toFixed(2) + 'x';
+
+    document.getElementById('offset-slider').value = appSettings.songOffset;
+    document.getElementById('offset-val').innerText = appSettings.songOffset + ' ms';
+    document.getElementById('m-offset-slider').value = appSettings.songOffset;
+    document.getElementById('m-offset-val').innerText = appSettings.songOffset + ' ms';
+
+    const noteStyleSel = document.getElementById('note-style-select');
+    const mNoteStyleSel = document.getElementById('m-note-style-select');
+    if (noteStyleSel) noteStyleSel.value = appSettings.noteStyle || "Arrows";
+    if (mNoteStyleSel) mNoteStyleSel.value = appSettings.noteStyle || "Arrows";
+
+    updateToggleBtn('scroll-toggle', 'Downscroll', appSettings.downscroll);
+    updateToggleBtn('middle-toggle', 'Middlescroll', appSettings.middlescroll);
+    updateToggleBtn('bot-toggle', 'Botplay', appSettings.botplay);
+    updateToggleBtn('m-bot-toggle', 'Botplay', appSettings.botplay);
+    updateToggleBtn('ghost-toggle', 'Ghost Tapping', appSettings.ghostTapping);
+    updateToggleBtn('m-ghost-toggle', 'Ghost Tapping', appSettings.ghostTapping);
+
+    if (arrowSheet.complete && arrowSheet.naturalWidth !== 0) {
+        updateTintCache();
+    }
+}
+
+function updateToggleBtn(id, label, state) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.innerText = `${label}: ${state ? 'ON' : 'OFF'}`;
+    btn.classList.toggle('active-toggle', state);
+}
+
+window.addEventListener("storage", e => {
+    if (e.key === STORAGE_KEY) loadSettingsFromStorage();
+});
+
+window.addEventListener("fnfwe-settings-changed", e => {
+    if (e.detail) {
+        appSettings = { ...defaultSettings, ...e.detail };
+        applySettingsToEngine();
+    }
+});
+
+function showToast(message) {
+    const t = document.getElementById('toast');
+    t.innerHTML = `<span>✓</span> ${message}`;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function updateStartBtn() {
+    if (instBuf && notes.length > 0) {
+        startBtn.disabled = false;
+        startBtn.innerText = "START SONG";
+    }
+}
+
+async function decodeAudio(data) {
+    let buffer = data;
+    if (typeof data === 'string') buffer = await fetch(data).then(r => r.arrayBuffer());
+    return await audioCtx.decodeAudioData(buffer);
+}
+
+const DB_NAME = "FNF_ENGINE_DB";
+const STORE_NAME = "songpacks";
+
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function saveWemToDB(id, packName, arrayBuffer) {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put({ id, name: packName, buffer: arrayBuffer });
+        return new Promise(r => tx.oncomplete = r);
+    } catch(e) {}
+}
+
+async function getStoredWemsFromDB() {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        return new Promise(r => req.onsuccess = () => r(req.result || []));
+    } catch(e) { return []; }
+}
+
+async function deleteWemFromDB(id) {
+    try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        return new Promise(r => tx.oncomplete = r);
+    } catch(e) {}
+}
+
+async function initAssets() {
+    try {
+        detectMobileMode();
+        loadingStatus.innerText = "Loading audio & sprites...";
+        hitSoundBuf = await decodeAudio(HITSOUND_URL);
+        arrowSheet.src = ARROW_PNG_URL;
+        await new Promise(r => arrowSheet.onload = r);
+
+        atlasData = {
+            LEFT:  { x: 156, y: 237, w: 154, h: 157 },
+            DOWN:  { x: 479, y: 234, w: 157, h: 154 },
+            UP:    { x: 637, y: 234, w: 157, h: 154 },
+            RIGHT: { x: 311, y: 237, w: 154, h: 157 }
+        };
+
+        loadSettingsFromStorage();
+        loadingStatus.innerText = "Discovering songpacks...";
+
+        const savedPacks = await getStoredWemsFromDB();
+        savedPacks.forEach(item => createPackProgressBar(item.id, item.name));
+
+        let publicFiles = [];
+        try {
+            const res = await fetch('./songpacks/index.json');
+            if (res.ok) publicFiles = await res.json();
+        } catch (e) {}
+
+        publicFiles.forEach(fileName => createPackProgressBar(`public_${fileName}`, fileName));
+
+        for (const item of savedPacks) {
+            updatePackProgress(item.id, 20, "Loading...");
+            await loadSongpackArchive(item.buffer, item.name, item.id, (pct, status) => {
+                updatePackProgress(item.id, pct, status);
+            });
+        }
+
+        for (const fileName of publicFiles) {
+            const packId = `public_${fileName}`;
+            try {
+                updatePackProgress(packId, 5, "Downloading...");
+                const arrayBuf = await fetchWithProgress(`./songpacks/${fileName}`, (fetchPct) => {
+                    updatePackProgress(packId, 5 + (fetchPct * 0.65), `${Math.round(fetchPct)}%`);
+                });
+                await loadSongpackArchive(arrayBuf, fileName, packId, (pct, status) => {
+                    updatePackProgress(packId, pct, status);
+                });
+            } catch(e) {
+                updatePackProgress(packId, 100, "Failed");
+            }
+        }
+
+        startBtn.innerText = "SELECT SONG TO START";
+        showToast("Engine Ready");
+    } catch(e) {
+        console.error("Initialization error:", e);
+    } finally {
+        setTimeout(() => loadingScreen.classList.add('hidden'), 600);
+    }
+}
+
+function setBackgroundMedia(fileOrUrl, type) {
+    if (!fileOrUrl) {
+        currentBgType = null;
+        bgVideo.pause();
+        bgVideo.src = "";
+        bgImage.src = "";
+        return;
+    }
+
+    const src = (typeof fileOrUrl === 'string') ? fileOrUrl : URL.createObjectURL(fileOrUrl);
+
+    if (type === 'video' && appSettings.backgroundVideo) {
+        currentBgType = 'video';
+        bgImage.src = "";
+        bgVideo.src = src;
+        bgVideo.load();
+    } else if (type === 'image') {
+        currentBgType = 'image';
+        bgVideo.pause();
+        bgVideo.src = "";
+        bgImage.src = src;
+    }
+}
+
+document.getElementById('bg-file-up').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.type.startsWith('video/')) {
+        setBackgroundMedia(file, 'video');
+        showToast("Background Video Active");
+    } else if (file.type.startsWith('image/')) {
+        setBackgroundMedia(file, 'image');
+        showToast("Background Image Active");
+    }
+};
+
+document.getElementById('bg-clear-btn').onclick = () => {
+    setBackgroundMedia(null, null);
+    document.getElementById('bg-file-up').value = "";
+    showToast("Background Cleared");
+};
+
+let calibInterval = null;
+let lastBeatTime = 0;
+let calibTaps = [];
+
+function startCalibrationMetronome() {
+    calibScreen.classList.remove('hidden');
+    calibTaps = [];
+    const bpm = 120;
+    const intervalMs = (60 / bpm) * 1000;
+
+    calibInterval = setInterval(() => {
+        lastBeatTime = performance.now();
+        playHitSound();
+    }, intervalMs);
+}
+
+function stopCalibrationMetronome() {
+    if (calibInterval) clearInterval(calibInterval);
+    calibInterval = null;
+    calibScreen.classList.add('hidden');
+}
+
+document.getElementById('calib-tap-btn').onclick = () => {
+    if (!calibInterval) return;
+    const now = performance.now();
+    const diff = now - lastBeatTime;
+    const intervalMs = 500;
+    let offsetDiff = diff > intervalMs / 2 ? diff - intervalMs : diff;
+    
+    calibTaps.push(offsetDiff);
+    if (calibTaps.length > 8) calibTaps.shift();
+
+    const avgOffset = Math.round(calibTaps.reduce((a, b) => a + b, 0) / calibTaps.length);
+    appSettings.songOffset = avgOffset;
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
+
+document.getElementById('calib-close-btn').onclick = () => stopCalibrationMetronome();
+
+async function loadSongpackArchive(fileData, packName = "songpack.wem", packId = null, onProgress = null) {
+    try {
+        if (onProgress) onProgress(75, "Parsing ZIP...");
+        const zip = await JSZip.loadAsync(fileData);
+        const songsFound = {};
+
+        for (let path in zip.files) {
+            const entry = zip.files[path];
+            if (entry.dir) continue;
+
+            const cleanPath = path.replace(/\\/g, '/');
+            const parts = cleanPath.split('/').filter(p => p.length > 0);
+            let songName = parts.length > 1 ? parts[parts.length - 2] : "Root Track";
+            const fileName = parts[parts.length - 1].toLowerCase();
+
+            if (!songsFound[songName]) {
+                songsFound[songName] = { inst: null, voc: null, chart: null, bgMedia: null, bgType: null, name: songName };
+            }
+
+            if (fileName === 'audio.wav' || fileName.startsWith('audio') || fileName.includes('inst') || fileName.includes('instrumental')) {
+                songsFound[songName].inst = entry;
+            } else if (fileName.includes('voc') || fileName.includes('voices') || fileName.includes('vocal')) {
+                songsFound[songName].voc = entry;
+            } else if (fileName.endsWith('.json')) {
+                if (!songsFound[songName].chart || fileName.includes(songName.toLowerCase())) {
+                    songsFound[songName].chart = entry;
+                }
+            } else if (fileName.endsWith('.mp4') || fileName.endsWith('.webm')) {
+                songsFound[songName].bgMedia = entry;
+                songsFound[songName].bgType = 'video';
+            } else if (/\.(png|jpg|jpeg|webp|gif)$/.test(fileName)) {
+                songsFound[songName].bgMedia = entry;
+                songsFound[songName].bgType = 'image';
+            }
+        }
+
+        if (onProgress) onProgress(90, "Registering...");
+
+        const select = document.getElementById('preset-select');
+        const mSelect = document.getElementById('m-preset-select');
+        let addedCount = 0;
+
+        for (let songKey in songsFound) {
+            const s = songsFound[songKey];
+            if (s.inst && s.chart) {
+                const uniqueId = packId ? `${packId}__${songKey}` : "pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+                s.packId = packId;
+                importedPackSongs[uniqueId] = s;
+
+                const opt = document.createElement('option');
+                opt.value = uniqueId;
+                opt.innerText = `(${packName}) ${s.name}`;
+                select.appendChild(opt);
+
+                if (mSelect) {
+                    const mOpt = opt.cloneNode(true);
+                    mSelect.appendChild(mOpt);
+                }
+                addedCount++;
+            }
+        }
+
+        if (onProgress) onProgress(100, "Ready");
+        if (addedCount > 0) showToast(`Loaded ${addedCount} Track(s)`);
+        return addedCount;
+    } catch (err) {
+        if (onProgress) onProgress(100, "Error");
+        return 0;
+    }
+}
+
+function updateTintCache() {
+    const lanes = ["LEFT", "DOWN", "UP", "RIGHT"];
+    lanes.forEach((name, i) => {
+        const data = atlasData[name];
+        if (!data) return;
+        [tintCache, receptorCache].forEach(cache => {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = data.w; 
+            tempCanvas.height = data.h;
+            const tctx = tempCanvas.getContext('2d');
+            tctx.drawImage(arrowSheet, data.x, data.y, data.w, data.h, 0, 0, data.w, data.h);
+            tctx.globalCompositeOperation = 'multiply';
+            tctx.fillStyle = colors[i];
+            tctx.fillRect(0, 0, data.w, data.h);
+            tctx.globalCompositeOperation = 'destination-in';
+            tctx.drawImage(arrowSheet, data.x, data.y, data.w, data.h, 0, 0, data.w, data.h);
+            cache[i] = tempCanvas;
+        });
+    });
+}
+
+function playHitSound() {
+    if (!hitSoundBuf) return;
+    const source = audioCtx.createBufferSource();
+    source.buffer = hitSoundBuf;
+    source.connect(hitGain);
+    source.start(0);
+}
+
+function createNoteSplash(x, y, lane) {
+    if (!appSettings.noteSplashes || appSettings.lowPower) return;
+    const particleCount = isMobileMode ? 8 : (appSettings.quality === "High" ? 18 : 10);
+    for (let i = 0; i < particleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 3;
+        splashes.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: Math.random() * 6 + 3,
+            color: colors[lane],
+            alpha: 1.0,
+            life: 1.0,
+            decay: Math.random() * 0.05 + 0.04
+        });
+    }
+}
+
+function updateAndDrawSplashes(ctx) {
+    for (let i = splashes.length - 1; i >= 0; i--) {
+        let p = splashes[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        p.alpha = Math.max(0, p.life);
+
+        if (p.life <= 0) {
+            splashes.splice(i, 1);
+            continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+function triggerRating(diff, x, y, lane) {
+    let r = "SH!T";
+    const absDiff = Math.abs(diff);
+    if (absDiff < 45) {
+        r = "Sick";
+        createNoteSplash(x, y, lane);
+    } else if (absDiff < 90) r = "Good";
+    else if (absDiff < 135) r = "Bad";
+    
+    comboUI.rating = r;
+    comboUI.alpha = 1.0;
+    comboUI.scale = 1.4;
+    comboUI.yOffset = 0;
+    comboUI.isFC = (totalMisses === 0);
+}
+
+function parseChart(json) {
+    const data = json.song || json;
+    notes = [];
+    const sections = data.notes || [];
+    
+    sections.forEach(section => {
+        if (!section.sectionNotes) return;
+        section.sectionNotes.forEach(n => {
+            notes.push({
+                time: n[0],
+                lane: n[1] % 4,
+                isPlayer: n[1] < 4 ? section.mustHitSection : !section.mustHitSection,
+                holdLength: n[2] || 0,
+                hit: false, missed: false, holding: false, holdEnded: false
+            });
+        });
+    });
+    notes.sort((a,b) => a.time - b.time);
+    updateStartBtn();
+}
+
+function drawHoldTail(ctx, x, yHead, yEnd, size, lane, isHolding, activeDownscroll) {
+    const cx = x + size / 2;
+    const width = isMobileMode ? 14 : 18;
+    const startY = Math.min(yHead, yEnd);
+    const endY = Math.max(yHead, yEnd);
+    const height = endY - startY;
+
+    if (height <= 0) return;
+
+    ctx.save();
+    ctx.fillStyle = colors[lane];
+    ctx.globalAlpha = isHolding ? 0.85 : 0.5;
+    ctx.fillRect(cx - width / 2, startY, width, height);
+
+    ctx.beginPath();
+    ctx.arc(cx, activeDownscroll ? startY : endY, width / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawCustomShape(ctx, x, y, size, lane, style, isPressed) {
+    const pad = size * 0.1;
+    const w = size - pad * 2;
+    const h = size - pad * 2;
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+
+    ctx.save();
+    ctx.fillStyle = colors[lane];
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = Math.max(2, size * 0.05);
+
+    if (isPressed) {
+        ctx.shadowColor = colors[lane];
+        ctx.shadowBlur = 15;
+    }
+
+    ctx.beginPath();
+    if (style === 'Triangles') {
+        if (lane === 0) { // Left
+            ctx.moveTo(x + pad, cy);
+            ctx.lineTo(x + size - pad, y + pad);
+            ctx.lineTo(x + size - pad, y + size - pad);
+        } else if (lane === 1) { // Down
+            ctx.moveTo(cx, y + size - pad);
+            ctx.lineTo(x + pad, y + pad);
+            ctx.lineTo(x + size - pad, y + pad);
+        } else if (lane === 2) { // Up
+            ctx.moveTo(cx, y + pad);
+            ctx.lineTo(x + pad, y + size - pad);
+            ctx.lineTo(x + size - pad, y + size - pad);
+        } else { // Right
+            ctx.moveTo(x + size - pad, cy);
+            ctx.lineTo(x + pad, y + pad);
+            ctx.lineTo(x + pad, y + size - pad);
+        }
+        ctx.closePath();
+    } else if (style === 'Circles') {
+        ctx.arc(cx, cy, w / 2, 0, Math.PI * 2);
+    } else if (style === 'Squares') {
+        ctx.rect(x + pad, y + pad, w, h);
+    }
+
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawReceptor(ctx, x, y, size, lane, isPressed) {
+    const style = appSettings.noteStyle || "Arrows";
+
+    if (style !== "Arrows") {
+        drawCustomShape(ctx, x, y, size, lane, style, isPressed);
+        return;
+    }
+
+    if (receptorCache[lane]) {
+        const sprite = receptorCache[lane];
+        const scale = size / sprite.width;
+        ctx.save();
+        if (isPressed) {
+            ctx.globalAlpha = 1.0;
+            ctx.shadowColor = colors[lane];
+            ctx.shadowBlur = 20;
+        } else {
+            ctx.globalAlpha = 0.45;
+            ctx.filter = 'grayscale(100%)';
+        }
+        ctx.drawImage(sprite, x, y, sprite.width * scale, sprite.height * scale);
+        ctx.restore();
+    }
+}
+
+function drawNote(ctx, x, y, size, lane, isPlayer) {
+    const style = appSettings.noteStyle || "Arrows";
+
+    if (style !== "Arrows") {
+        drawCustomShape(ctx, x, y, size, lane, style, true);
+        return;
+    }
+
+    if (tintCache[lane]) {
+        const sprite = tintCache[lane];
+        const scale = size / sprite.width;
+        ctx.save();
+        if (!isPlayer) ctx.filter = 'grayscale(100%) brightness(50%)';
+        ctx.drawImage(sprite, x, y, sprite.width * scale, sprite.height * scale);
+        ctx.restore();
+    }
+}
+
+/* --- RECEPTOR TOUCH & SLIDE INPUT ENGINE --- */
+
+function handleLanePress(lane) {
+    if (lane < 0 || lane > 3) return;
+    keyPressedState[lane] = true;
+
+    if (isPlaying && !appSettings.botplay) {
+        const note = activeNotes.find(n => n.isPlayer && !n.hit && !n.missed && n.lane === lane && Math.abs(n.time - songTime) < 160);
+        if (note) { 
+            const diff = note.time - songTime;
+            note.hit = true; 
+            if (note.holdLength > 0) note.holding = true;
+            health = Math.min(1, health + 0.02); 
+            score += 100; 
+            combo++; 
+            playHitSound();
+
+            let px = canvas.width / 2;
+            let py = canvas.height - 120;
+
+            if (!isMobileMode) {
+                const playerX = appSettings.middlescroll ? 465 : 740;
+                const sY = appSettings.downscroll ? 600 : 100;
+                px = playerX + (lane * 110) + 50;
+                py = sY + 50;
+            }
+
+            triggerRating(diff, px, py, lane);
+        } else if (!appSettings.ghostTapping) { 
+            health -= 0.04; 
+            combo = 0; 
+            totalMisses++;
+        }
+    }
+}
+
+function handleLaneRelease(lane) {
+    if (lane < 0 || lane > 3) return;
+    
+    let stillHeld = false;
+    for (let activeLane of activeTouchPointers.values()) {
+        if (activeLane === lane) {
+            stillHeld = true;
+            break;
+        }
+    }
+
+    if (!stillHeld) {
+        keyPressedState[lane] = false;
+    }
+}
+
+function updateReceptorPointers() {
+    const usableWidth = canvas.width;
+    const noteSize = Math.min(80, Math.floor(usableWidth / 4.8));
+    const laneSpacing = Math.floor(usableWidth / 4);
+    const totalLanesWidth = laneSpacing * 4;
+    const startX = (usableWidth - totalLanesWidth) / 2 + (laneSpacing - noteSize) / 2;
+    const receptorY = canvas.height - 120;
+
+    const laneBounds = [];
+    for (let i = 0; i < 4; i++) {
+        const rx = startX + (i * laneSpacing);
+        laneBounds.push({
+            left: rx - 10,
+            right: rx + noteSize + 10,
+            top: receptorY - 30,
+            bottom: receptorY + noteSize + 30
+        });
+    }
+
+    const newlyOccupiedLanes = new Set();
+
+    activeTouchPointers.forEach((currentLane, pointerId) => {
+        if (currentLane !== null) {
+            newlyOccupiedLanes.add(currentLane);
+        }
+    });
+
+    for (let i = 0; i < 4; i++) {
+        if (!newlyOccupiedLanes.has(i)) {
+            handleLaneRelease(i);
+        }
+    }
+}
+
+function processPointerMovement(pointerId, x, y) {
+    if (!isMobileMode) return;
+
+    const usableWidth = canvas.width;
+    const noteSize = Math.min(80, Math.floor(usableWidth / 4.8));
+    const laneSpacing = Math.floor(usableWidth / 4);
+    const totalLanesWidth = laneSpacing * 4;
+    const startX = (usableWidth - totalLanesWidth) / 2 + (laneSpacing - noteSize) / 2;
+    const receptorY = canvas.height - 120;
+
+    let targetLane = -1;
+    for (let i = 0; i < 4; i++) {
+        const rx = startX + (i * laneSpacing);
+        if (x >= rx - 12 && x <= rx + noteSize + 12 && y >= receptorY - 40 && y <= receptorY + noteSize + 40) {
+            targetLane = i;
+            break;
+        }
+    }
+
+    const previousLane = activeTouchPointers.get(pointerId);
+
+    if (previousLane !== targetLane) {
+        if (previousLane !== undefined && previousLane !== null) {
+            activeTouchPointers.set(pointerId, null);
+            handleLaneRelease(previousLane);
+        }
+
+        if (targetLane !== -1) {
+            activeTouchPointers.set(pointerId, targetLane);
+            handleLanePress(targetLane);
+        }
+    }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+    if (!isMobileMode) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    processPointerMovement(e.pointerId, x, y);
+});
+
+canvas.addEventListener('pointermove', (e) => {
+    if (!isMobileMode || !activeTouchPointers.has(e.pointerId)) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    processPointerMovement(e.pointerId, x, y);
+});
+
+function releasePointer(pointerId) {
+    if (activeTouchPointers.has(pointerId)) {
+        const lane = activeTouchPointers.get(pointerId);
+        activeTouchPointers.delete(pointerId);
+        if (lane !== null) {
+            handleLaneRelease(lane);
+        }
+    }
+}
+
+canvas.addEventListener('pointerup', (e) => releasePointer(e.pointerId));
+canvas.addEventListener('pointercancel', (e) => releasePointer(e.pointerId));
+canvas.addEventListener('pointerleave', (e) => releasePointer(e.pointerId));
+
+function clearAllActiveTouches() {
+    activeTouchPointers.clear();
+    keyPressedState = [false, false, false, false];
+}
+
+window.addEventListener('blur', clearAllActiveTouches);
+window.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearAllActiveTouches();
+});
+
+document.getElementById('vol-master').oninput = (e) => {
+    appSettings.masterVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
+document.getElementById('vol-inst').oninput = (e) => {
+    appSettings.instrumentalVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
+document.getElementById('vol-voc').oninput = (e) => {
+    appSettings.vocalsVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
+document.getElementById('vol-hit').oninput = (e) => {
+    appSettings.hitSoundVolume = Math.round(e.target.value * 100);
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
+
+const noteStyleSelect = document.getElementById('note-style-select');
+const mNoteStyleSelect = document.getElementById('m-note-style-select');
+
+function handleNoteStyleChange(val) {
+    appSettings.noteStyle = val;
+    if (noteStyleSelect) noteStyleSelect.value = val;
+    if (mNoteStyleSelect) mNoteStyleSelect.value = val;
+    saveSettingsToStorage();
+}
+
+if (noteStyleSelect) noteStyleSelect.onchange = (e) => handleNoteStyleChange(e.target.value);
+if (mNoteStyleSelect) mNoteStyleSelect.onchange = (e) => handleNoteStyleChange(e.target.value);
+
+function bindSpeedAndOffsetInputs(sliderId, mSliderId, prop, isFloat = true) {
+    const slider = document.getElementById(sliderId);
+    const mSlider = document.getElementById(mSliderId);
+
+    const handler = (e) => {
+        const val = isFloat ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
+        appSettings[prop] = val;
+        applySettingsToEngine();
+        saveSettingsToStorage();
+    };
+
+    if (slider) slider.oninput = handler;
+    if (mSlider) mSlider.oninput = handler;
+}
+
+bindSpeedAndOffsetInputs('speed-slider', 'm-speed-slider', 'scrollSpeed', true);
+bindSpeedAndOffsetInputs('playspeed-slider', 'm-playspeed-slider', 'playbackSpeed', true);
+bindSpeedAndOffsetInputs('offset-slider', 'm-offset-slider', 'songOffset', false);
+
+document.getElementById('scroll-toggle').onclick = () => {
+    appSettings.downscroll = !appSettings.downscroll;
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
+
+document.getElementById('middle-toggle').onclick = () => {
+    appSettings.middlescroll = !appSettings.middlescroll;
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
+
+document.getElementById('bot-toggle').onclick = 
+document.getElementById('m-bot-toggle').onclick = () => {
+    appSettings.botplay = !appSettings.botplay;
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
+
+document.getElementById('ghost-toggle').onclick = 
+document.getElementById('m-ghost-toggle').onclick = () => {
+    appSettings.ghostTapping = !appSettings.ghostTapping;
+    applySettingsToEngine();
+    saveSettingsToStorage();
+};
+
+[0, 1, 2, 3].forEach(i => {
+    const keyInp = document.getElementById(`key-${i}`);
+    keyInp.oninput = () => {
+        if (keyInp.value) {
+            const keysProps = ['keyLeft', 'keyDown', 'keyUp', 'keyRight'];
+            appSettings[keysProps[i]] = keyInp.value.toUpperCase();
+            applySettingsToEngine();
+            saveSettingsToStorage();
+        }
+    };
+});
+
+document.getElementById('songpack-up').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const packId = "user_pack_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+    createPackProgressBar(packId, file.name);
+    loadingScreen.classList.remove('hidden');
+    updatePackProgress(packId, 20, "Storing...");
+    const arrayBuffer = await file.arrayBuffer();
+    await saveWemToDB(packId, file.name, arrayBuffer);
+    await loadSongpackArchive(arrayBuffer, file.name, packId, (pct, status) => {
+        updatePackProgress(packId, pct, status);
+    });
+    setTimeout(() => loadingScreen.classList.add('hidden'), 500);
+};
+
+async function handleSongSelectChange(val) {
+    if (!val) return;
+    
+    if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+    }
+
+    if (BUILT_IN_PRESETS[val]) {
+        showToast("Loading Track...");
+        const p = BUILT_IN_PRESETS[val];
+        instBuf = await decodeAudio(p.inst);
+        vocBuf = p.voc ? await decodeAudio(p.voc) : null;
+        parseChart(await fetch(p.chart).then(r => r.json()));
+        showToast("Preset Loaded");
+        document.getElementById('mobile-status-tag').innerText = p.name;
+    } else if (importedPackSongs[val]) {
+        showToast("Loading Track...");
+        const p = importedPackSongs[val];
+        instBuf = await decodeAudio(await p.inst.async("arraybuffer"));
+        vocBuf = p.voc ? await decodeAudio(await p.voc.async("arraybuffer")) : null;
+        parseChart(JSON.parse(await p.chart.async("string")));
+        
+        if (p.bgMedia) {
+            const blob = new Blob([await p.bgMedia.async("arraybuffer")]);
+            setBackgroundMedia(blob, p.bgType);
+        }
+        showToast("Track Loaded");
+        document.getElementById('mobile-status-tag').innerText = p.name;
+    }
+}
+
+document.getElementById('preset-select').onchange = (e) => handleSongSelectChange(e.target.value);
+document.getElementById('m-preset-select').onchange = (e) => handleSongSelectChange(e.target.value);
+
+document.getElementById('delete-preset-btn').onclick = async () => {
+    const select = document.getElementById('preset-select');
+    const val = select.value;
+    if (!val || BUILT_IN_PRESETS[val]) {
+        showToast("Cannot delete default preset");
+        return;
+    }
+    const songData = importedPackSongs[val];
+    if (songData && songData.packId) {
+        await deleteWemFromDB(songData.packId);
+    }
+    delete importedPackSongs[val];
+    
+    [select, document.getElementById('m-preset-select')].forEach(sel => {
+        if (!sel) return;
+        const opt = sel.querySelector(`option[value="${val}"]`);
+        if (opt) sel.removeChild(opt);
+        sel.value = "";
+    });
+
+    showToast("Songpack Deleted");
+};
+
+document.getElementById('inst-up').onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    showToast("Decoding Instrumental...");
+    instBuf = await decodeAudio(await e.target.files[0].arrayBuffer());
+    updateStartBtn();
+    showToast("Inst Loaded");
+};
+
+document.getElementById('voc-up').onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    showToast("Decoding Vocals...");
+    vocBuf = await decodeAudio(await e.target.files[0].arrayBuffer());
+    showToast("Vocals Loaded");
+};
+
+document.getElementById('chart-up').onchange = (e) => {
+    if (!e.target.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        try {
+            parseChart(JSON.parse(ev.target.result));
+            showToast("Chart Loaded");
+        } catch(err) { showToast("Invalid Chart JSON"); }
+    };
+    reader.readAsText(e.target.files[0]);
+};
+
+const mobileDrawer = document.getElementById('mobile-drawer');
+const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+const mobileDrawerClose = document.getElementById('mobile-drawer-close');
+const mobileQuickSettingsBtn = document.getElementById('mobile-quick-settings-btn');
+const mobilePauseBtn = document.getElementById('mobile-pause-btn');
+
+function openMobileDrawer() {
+    if (isPlaying && !isPaused) pauseGame();
+    mobileDrawer.classList.add('open');
+}
+
+function closeMobileDrawer() { mobileDrawer.classList.remove('open'); }
+
+mobileMenuBtn.onclick = openMobileDrawer;
+mobileQuickSettingsBtn.onclick = openMobileDrawer;
+mobileDrawerClose.onclick = closeMobileDrawer;
+
+mobileDrawer.onclick = (e) => {
+    if (e.target === mobileDrawer) closeMobileDrawer();
+};
+
+mobilePauseBtn.onclick = () => {
+    if (isPlaying) {
+        if (isPaused) resumeGame();
+        else pauseGame();
+    }
+};
+
+async function start() {
+    if (!instBuf) return;
+    
+    if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+    }
+    
+    detectMobileMode();
+    resizeCanvas();
+
+    isPlaying = true; 
+    isPaused = false; 
+    isCountingDown = false;
+    health = 0.5; 
+    score = 0; 
+    combo = 0; 
+    totalMisses = 0;
+    splashes = [];
+    clearAllActiveTouches();
+    
+    activeNotes = notes.map(n => ({...n, hit: false, missed: false, holding: false, holdEnded: false}));
+    
+    instSource = audioCtx.createBufferSource(); 
+    instSource.buffer = instBuf;
+    instSource.playbackRate.value = appSettings.playbackSpeed;
+    instSource.connect(instGain);
+
+    if (vocBuf) {
+        vocSource = audioCtx.createBufferSource(); 
+        vocSource.buffer = vocBuf;
+        vocSource.playbackRate.value = appSettings.playbackSpeed;
+        vocSource.connect(vocGain);
+    }
+
+    startTime = audioCtx.currentTime;
+    instSource.start(0); 
+    if (vocSource) vocSource.start(0);
+
+    if (currentBgType === 'video' && !isMobileMode) {
+        bgVideo.currentTime = 0;
+        bgVideo.playbackRate = appSettings.playbackSpeed;
+        bgVideo.play().catch(e => {});
+    }
+
+    document.body.classList.add('playing-active');
+    startScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    mobilePauseBtn.style.display = "grid";
+    closeMobileDrawer();
+
+    requestAnimationFrame(loop);
+}
+
+function stop() {
+    isPlaying = false;
+    isPaused = false;
+    isCountingDown = false;
+    clearAllActiveTouches();
+    document.body.classList.remove('playing-active');
+    mobilePauseBtn.style.display = "none";
+    try { if(instSource) instSource.stop(); if(vocSource) vocSource.stop(); } catch(e){}
+    if (currentBgType === 'video') bgVideo.pause();
+    pauseScreen.classList.add('hidden');
+    countdownOverlay.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+}
+
+function pauseGame() {
+    if (!isPlaying || isPaused || isCountingDown) return;
+    isPaused = true;
+    clearAllActiveTouches();
+    document.body.classList.remove('playing-active');
+    pausedAt = (audioCtx.currentTime - startTime) * appSettings.playbackSpeed;
+    try { if (instSource) instSource.stop(); } catch(e) {}
+    try { if (vocSource) vocSource.stop(); } catch(e) {}
+    if (currentBgType === 'video') bgVideo.pause();
+    pauseSelectedIndex = 0;
+    updatePauseMenuUI();
+    pauseScreen.classList.remove('hidden');
+}
+
+function resumeGame() {
+    if (!isPlaying || !isPaused || isCountingDown) return;
+    pauseScreen.classList.add('hidden');
+    isCountingDown = true;
+    let count = 3;
+    countdownOverlay.innerText = count;
+    countdownOverlay.classList.remove('hidden');
+
+    const interval = setInterval(() => {
+        count--;
+        if (count > 0) {
+            countdownOverlay.innerText = count;
+        } else {
+            clearInterval(interval);
+            countdownOverlay.classList.add('hidden');
+            isCountingDown = false;
+
+            instSource = audioCtx.createBufferSource();
+            instSource.buffer = instBuf;
+            instSource.playbackRate.value = appSettings.playbackSpeed;
+            instSource.connect(instGain);
+            if (vocBuf) {
+                vocSource = audioCtx.createBufferSource();
+                vocSource.buffer = vocBuf;
+                vocSource.playbackRate.value = appSettings.playbackSpeed;
+                vocSource.connect(vocGain);
+            }
+            startTime = audioCtx.currentTime - (pausedAt / appSettings.playbackSpeed);
+            instSource.start(0, pausedAt);
+            if (vocSource) vocSource.start(0, pausedAt);
+            if (currentBgType === 'video' && !isMobileMode) {
+                bgVideo.currentTime = Math.max(0, pausedAt);
+                bgVideo.playbackRate = appSettings.playbackSpeed;
+                bgVideo.play().catch(e => {});
+            }
+            isPaused = false;
+            document.body.classList.add('playing-active');
+            requestAnimationFrame(loop);
+        }
+    }, 700);
+}
+
+function updatePauseMenuUI() {
+    pauseBtns.forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === pauseSelectedIndex);
+    });
+}
+
+function triggerPauseAction(action) {
+    if (action === 'resume') resumeGame();
+    else if (action === 'restart') { stop(); start(); }
+    else if (action === 'end') stop();
+}
+
+pauseBtns.forEach((btn, idx) => {
+    btn.onmouseenter = () => { pauseSelectedIndex = idx; updatePauseMenuUI(); };
+    btn.onclick = (e) => {
+        const action = btn.getAttribute('data-action');
+        if (action) triggerPauseAction(action);
+    };
+});
+
+/* --- RENDER & GAMEPLAY LOOP --- */
+
+function loop() {
+    if (!isPlaying || isPaused || isCountingDown) return;
+
+    const rawTime = (audioCtx.currentTime - startTime) * 1000 * appSettings.playbackSpeed;
+    songTime = rawTime - appSettings.songOffset;
+
+    // Clean Dark Background for Mobile Mode or Default Desktop Canvas
+    ctx.fillStyle = '#08090d'; 
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Suppress heavy background media during mobile gameplay mode
+    if (!isMobileMode) {
+        ctx.save();
+        ctx.globalAlpha = (appSettings.backgroundOpacity ?? 100) / 100;
+        if (currentBgType === 'image' && bgImage.complete && bgImage.naturalWidth !== 0) {
+            ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+        } else if (currentBgType === 'video' && bgVideo.readyState >= 2) {
+            ctx.drawImage(bgVideo, 0, 0, canvas.width, canvas.height);
+        }
+        ctx.restore();
+    }
+
+    // Dynamic Mobile Portrait Layout vs Desktop Calculations
+    const activeDownscroll = isMobileMode ? true : appSettings.downscroll;
+    
+    let noteSize, laneSpacing, playerX, opponentX, sY;
+
+    if (isMobileMode) {
+        const usableWidth = canvas.width;
+        noteSize = Math.min(80, Math.floor(usableWidth / 4.8));
+        laneSpacing = Math.floor(usableWidth / 4);
+        const totalLanesWidth = laneSpacing * 4;
+        const startX = (usableWidth - totalLanesWidth) / 2 + (laneSpacing - noteSize) / 2;
+        
+        playerX = startX;
+        sY = canvas.height - 120; // Position receptors near bottom
+    } else {
+        noteSize = 100;
+        laneSpacing = 110;
+        playerX = appSettings.middlescroll ? (canvas.width / 2 - 220) : (canvas.width - 500);
+        opponentX = 140;
+        sY = activeDownscroll ? (canvas.height - 120) : 100;
+    }
+
+    opponentPressedState = [false, false, false, false];
+
+    // Process & Render Notes
+    activeNotes.forEach(n => {
+        if (n.holdLength > 0 && n.holding) {
+            if (n.isPlayer && !appSettings.botplay && !keyPressedState[n.lane]) {
+                n.holding = false;
+                n.missed = true;
+                totalMisses++;
+                health -= 0.04;
+            } else if (songTime >= n.time + n.holdLength) {
+                n.holding = false;
+                n.holdEnded = true;
+                score += 50;
+                health = Math.min(1, health + 0.02);
+            }
+            if (n.isPlayer && appSettings.botplay) keyPressedState[n.lane] = true;
+            if (!n.isPlayer) opponentPressedState[n.lane] = true;
+        }
+
+        const isDone = n.missed || (n.hit && !n.holding && (n.holdLength <= 0 || n.holdEnded));
+        if (isDone) return;
+
+        const diff = n.time - songTime;
+        const y = activeDownscroll ? sY - (diff * appSettings.scrollSpeed) : sY + (diff * appSettings.scrollSpeed);
+
+        if (!n.hit && diff < -150) { 
+            n.missed = true; 
+            if (n.isPlayer) { 
+                health -= 0.08; 
+                combo = 0; 
+                totalMisses++; 
+            } 
+        }
+
+        if (appSettings.botplay && n.isPlayer && !n.hit && diff <= 0) { 
+            n.hit = true; 
+            if (n.holdLength > 0) n.holding = true;
+            playHitSound(); 
+            combo++; 
+            const px = (isMobileMode ? playerX : playerX) + (n.lane * laneSpacing) + (noteSize / 2);
+            const py = sY + (noteSize / 2);
+            triggerRating(0, px, py, n.lane); 
+        }
+        if (!n.isPlayer && !n.hit && diff <= 0) { 
+            n.hit = true; 
+            if (n.holdLength > 0) n.holding = true;
+            opponentPressedState[n.lane] = true; 
+        }
+
+        if (!n.isPlayer && (isMobileMode || appSettings.middlescroll)) return;
+
+        const noteX = (n.isPlayer ? playerX : opponentX) + (n.lane * laneSpacing);
+
+        if (n.holdLength > 0) {
+            const diffEnd = (n.time + n.holdLength) - songTime;
+            const yEnd = activeDownscroll ? sY - (diffEnd * appSettings.scrollSpeed) : sY + (diffEnd * appSettings.scrollSpeed);
+            let yHead = y;
+            if (n.holding) yHead = sY;
+            drawHoldTail(ctx, noteX, yHead, yEnd, noteSize, n.lane, n.holding, activeDownscroll);
+        }
+
+        if (!n.hit && (y >= -100 && y <= canvas.height + 100)) {
+            drawNote(ctx, noteX, y, noteSize, n.lane, n.isPlayer);
+        }
+    });
+
+    // Render Receptors
+    const receptorCount = isMobileMode ? 4 : 8;
+    for (let i = 0; i < receptorCount; i++) {
+        const lane = i % 4;
+        const isPlayer = isMobileMode ? true : (i >= 4);
+        if (!isPlayer && appSettings.middlescroll) continue;
+        const x = (isPlayer ? playerX : opponentX) + (lane * laneSpacing);
+        const pressed = isPlayer ? keyPressedState[lane] : opponentPressedState[lane];
+        drawReceptor(ctx, x, sY, noteSize, lane, pressed);
+    }
+
+    updateAndDrawSplashes(ctx);
+
+    // COMPACT MOBILE & DESKTOP HUD
+    ctx.save();
+    if (isMobileMode) {
+        // Compact Mobile HUD
+        const hudY = 24;
+        ctx.fillStyle = "rgba(10, 12, 18, 0.85)";
+        ctx.strokeStyle = "rgba(141, 92, 255, 0.3)";
+        ctx.lineWidth = 1;
+
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(12, hudY - 14, canvas.width - 24, 38, 10);
+        else ctx.fillRect(12, hudY - 14, canvas.width - 24, 38);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "bold 12px JetBrains Mono";
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "left";
+        ctx.fillText(`SCORE: ${score}`, 24, hudY + 10);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = totalMisses > 0 ? "#f9393f" : "#38ef7d";
+        ctx.fillText(`MISS: ${totalMisses}`, canvas.width / 2, hudY + 10);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "var(--accent-cyan)";
+        ctx.fillText(`COMBO: ${combo}`, canvas.width - 24, hudY + 10);
+
+        // Compact Mobile Health Bar
+        ctx.fillStyle = '#10131e'; 
+        ctx.fillRect(12, hudY + 28, canvas.width - 24, 6);
+        ctx.fillStyle = health > 0.25 ? '#38ef7d' : '#f9393f'; 
+        ctx.fillRect(12, hudY + 28, (canvas.width - 24) * health, 6);
+    } else {
+        // Standard Desktop HUD
+        const missX = appSettings.middlescroll ? 180 : canvas.width / 2;
+        const missY = activeDownscroll ? 200 : 520;
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(10, 12, 18, 0.85)";
+        ctx.strokeStyle = totalMisses > 0 ? "rgba(249, 57, 63, 0.8)" : "rgba(56, 239, 125, 0.8)";
+        ctx.lineWidth = 2;
+        
+        if (ctx.roundRect) {
+            ctx.beginPath();
+            ctx.roundRect(missX - 60, missY - 24, 120, 48, 10);
+            ctx.fill();
+            ctx.stroke();
+        } else {
+            ctx.fillRect(missX - 60, missY - 24, 120, 48);
+            ctx.strokeRect(missX - 60, missY - 24, 120, 48);
+        }
+
+        ctx.font = "bold 10px Outfit";
+        ctx.fillStyle = "#8d94a8";
+        ctx.fillText("MISSES", missX, missY - 10);
+
+        ctx.font = "bold 20px JetBrains Mono";
+        ctx.fillStyle = totalMisses > 0 ? "#f9393f" : "#38ef7d";
+        ctx.fillText(totalMisses, missX, missY + 10);
+
+        // Health Bar
+        ctx.fillStyle = '#10131e'; 
+        ctx.fillRect(340, 680, 600, 14);
+        ctx.fillStyle = health > 0.25 ? '#38ef7d' : '#f9393f'; 
+        ctx.fillRect(340 + (600 * (1 - health)), 680, 600 * health, 14);
+    }
+    ctx.restore();
+
+    // Rating & Combo Popup
+    if (comboUI.alpha > 0 || combo > 0) {
+        ctx.save();
+        const uiX = canvas.width / 2;
+        const uiY = isMobileMode ? 140 : (canvas.height / 2 - 50);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        if (combo > 0) {
+            ctx.fillStyle = comboUI.isFC ? "#ffd700" : "#ffffff";
+            ctx.font = isMobileMode ? "bold 28px Outfit" : "bold 36px Outfit";
+            ctx.fillText(combo, uiX, uiY + 30);
+        }
+
+        if (comboUI.alpha > 0) {
+            ctx.globalAlpha = comboUI.alpha;
+            comboUI.yOffset -= 1.5; 
+            if (comboUI.scale > 1.0) comboUI.scale -= 0.05;
+            comboUI.alpha -= 0.018; 
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `italic bold ${ (isMobileMode ? 32 : 45) * comboUI.scale}px Outfit`;
+            ctx.fillText(comboUI.rating.toUpperCase(), uiX, uiY + comboUI.yOffset);
+        }
+        ctx.restore();
+    }
+
+    if (health <= 0) stop();
+    requestAnimationFrame(loop);
+}
+
+window.onkeydown = (e) => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+
+    if (isPaused) {
+        if (k === 'arrowup' || k === 'w') {
+            e.preventDefault();
+            pauseSelectedIndex = (pauseSelectedIndex - 1 + pauseBtns.length) % pauseBtns.length;
+            updatePauseMenuUI();
+            return;
+        }
+        if (k === 'arrowdown' || k === 's') {
+            e.preventDefault();
+            pauseSelectedIndex = (pauseSelectedIndex + 1) % pauseBtns.length;
+            updatePauseMenuUI();
+            return;
+        }
+        if (k === 'enter' || k === ' ') {
+            e.preventDefault();
+            const action = pauseBtns[pauseSelectedIndex].getAttribute('data-action');
+            if (action) triggerPauseAction(action);
+            else if (pauseBtns[pauseSelectedIndex].href) window.location.href = pauseBtns[pauseSelectedIndex].href;
+            return;
+        }
+        return;
+    }
+
+    if (k === 'enter') {
+        e.preventDefault();
+        if (isPlaying) pauseGame();
+        else if (!startBtn.disabled) start();
+        return;
+    }
+
+    if (k === ' ') { 
+        e.preventDefault(); 
+        if (calibInterval) {
+            document.getElementById('calib-tap-btn').click();
+            return;
+        }
+        if (isPlaying) stop(); 
+        else if (!startBtn.disabled) start();
+        return; 
+    }
+    if (k === 'r') { stop(); start(); return; }
+
+    const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
+    let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.indexOf(k);
+
+    if (lane !== -1) {
+        handleLanePress(lane);
+    }
+};
+
+window.onkeyup = (e) => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
+    let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.indexOf(k);
+    if (lane !== -1) {
+        handleLaneRelease(lane);
+    }
+};
+
+startBtn.onclick = start;
+initAssets();
+</script>
+</body>
+</html>
