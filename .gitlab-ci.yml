@@ -1,0 +1,48 @@
+image: node:latest
+
+stages:
+  - build
+  - deploy
+
+build-and-package:
+  stage: build
+  script:
+    # 1. Install system tools
+    - apt-get update && apt-get install -y zip wine64
+
+    # 2. Install dependencies
+    - npm ci || npm install
+
+    # 3. Zip HTML folder
+    - zip -r html-website.zip public/
+
+    # 4. Create builds directory beforehand
+    - mkdir -p builds
+
+    # 5. Run electron-packager
+    - npx electron-packager . FNFWebEngine --platform=win32 --arch=x64 --out=builds --overwrite
+
+    # 6. Zip the built output
+    - zip -r windows-electron-app.zip builds/
+
+  artifacts:
+    name: "build-outputs-$CI_COMMIT_REF_SLUG"
+    paths:
+      - html-website.zip
+      - windows-electron-app.zip
+      - public/
+    expire_in: 30 days
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+
+pages:
+  stage: deploy
+  dependencies:
+    - build-and-package
+  script:
+    - echo "Deploying static site to GitLab Pages"
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
