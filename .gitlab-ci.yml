@@ -1,11 +1,47 @@
 image: node:latest
 
-create-pages:
-  pages:
-    publish: public
+stages:
+  - build
+  - deploy
 
+build-and-package:
+  stage: build
   script:
-    - echo "Publishing static HTML site"
+    # 1. Install system utilities (zip and dependencies for Windows cross-compilation)
+    - apt-get update && apt-get install -y zip wine64
 
+    # 2. Install project Node dependencies
+    - npm ci || npm install
+
+    # 3. Create a ZIP archive of your static HTML files
+    # (Assuming your static files are inside the 'public' directory)
+    - zip -r html-website.zip public/
+
+    # 4. Build and package the Windows Electron app
+    # Using electron-packager to generate the x64 Windows executable folder
+    - npx electron-packager . MyApp --platform=win32 --arch=x64 --out=builds --overwrite
+
+    # 5. Compress the generated Windows Electron app folder into a ZIP file
+    - cd builds && zip -r ../windows-electron-app.zip * && cd ..
+
+  artifacts:
+    name: "build-outputs-$CI_COMMIT_REF_SLUG"
+    paths:
+      - html-website.zip
+      - windows-electron-app.zip
+      - public/
+    expire_in: 30 days
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+
+pages:
+  stage: deploy
+  dependencies:
+    - build-and-package
+  script:
+    - echo "Deploying static site to GitLab Pages"
+  artifacts:
+    paths:
+      - public
   rules:
     - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
