@@ -2,16 +2,16 @@ const CACHE_NAME = 'fnfwe-v1.0';
 const ASSETS_TO_CACHE = [
   'FNFWE.html',
   'FNFWESettings.html',
-  'manifest.json',
+  'index.json',
   'favicon.png',
   'index.html',
   'packager.html',
   'songpacktools.html',
-  '/songpacks/SetlistVolume1.wem',
-  '/songpacks/SetlistVolume2.wem',
-  '/songpacks/SetlistVolume3.wem',
-  '/songpacks/SetlistVolume4.wem',
-  '/songpacks/ShucksV5.wem'
+  '/game/songpacks/SetlistVolume1.wem',
+  '/game/songpacks/SetlistVolume2.wem',
+  '/game/songpacks/SetlistVolume3.wem',
+  '/game/songpacks/SetlistVolume4.wem',
+  '/game/songpacks/ShucksV5.wem'
 ];
 
 self.addEventListener('install', (e) => {
