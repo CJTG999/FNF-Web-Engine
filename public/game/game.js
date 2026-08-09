@@ -462,7 +462,7 @@ async function scanAndLoadSongpacks() {
     } catch (e) {}
 
     if (!Array.isArray(manifestFiles) || manifestFiles.length === 0) {
-        const commonPacks = ["songpack.wem", "pack1.wem", "pack2.wem", "pack3.wem", "week1.wem", "week2.wem", "week3.wem", "week4.wem", "week5.wem", "week6.wem", "week7.wem"];
+        const commonPacks = ["SetlistVolume1.wem", "SetlistVolume2.wem", "SetlistVolume3.wem", "SetlistVolume4.wem", "ShucksV5.wem"];
         manifestFiles = [];
         for (const fileName of commonPacks) {
             try {
