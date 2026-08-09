@@ -455,7 +455,7 @@ async function scanAndLoadSongpacks() {
     let manifestFiles = [];
     
     try {
-        const res = await fetch('./songpacks/manifest.json');
+        const res = await fetch('./songpacks/index.json');
         if (res.ok) {
             manifestFiles = await res.json();
         }
