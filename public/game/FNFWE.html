@@ -132,6 +132,10 @@
             <option value="">-- Choose a Song --</option>
             <option value="guns">Guns (Week 7)</option>
         </select>
+        <div style="display: flex; gap: 6px; margin-top: 6px;">
+            <button id="delete-song-btn" class="btn-ui" style="color: #ff5555; border-color: #ff5555;">Delete Song</button>
+            <button id="clear-songs-btn" class="btn-ui" style="color: #ff5555; border-color: #ff5555;">Clear All</button>
+        </div>
     </div>
 
     <div class="input-group">
@@ -172,6 +176,10 @@
             <option value="">-- Choose a Song --</option>
             <option value="guns">Guns (Week 7)</option>
         </select>
+        <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <button id="mobile-delete-song-btn" class="btn-ui" style="color: #ff5555; border-color: #ff5555;">Delete Song</button>
+            <button id="mobile-clear-songs-btn" class="btn-ui" style="color: #ff5555; border-color: #ff5555;">Clear All</button>
+        </div>
         <button id="mobile-start-btn" class="btn-start" style="width: 100%; padding: 16px; font-size: 16px;" disabled>SELECT SONG</button>
     </div>
 
@@ -289,5 +297,73 @@
 <div id="toast-container"></div>
 
 <script src="game.js"></script>
+
+<!-- Song Cache Deletion Logic -->
+<script>
+    async function deleteSelectedSong() {
+        const desktopSelect = document.getElementById('preset-select');
+        const mobileSelect = document.getElementById('mobile-preset-select');
+        const selectedSong = desktopSelect.value || mobileSelect.value;
+
+        if (!selectedSong) {
+            alert('Please select a song to delete.');
+            return;
+        }
+
+        if (confirm(`Are you sure you want to delete the song: "${selectedSong}"?`)) {
+            // Remove from localStorage
+            localStorage.removeItem(selectedSong);
+            localStorage.removeItem(`song_${selectedSong}`);
+            
+            // Remove from Cache API
+            if ('caches' in window) {
+                const cacheNames = await caches.keys();
+                for (let name of cacheNames) {
+                    const cache = await caches.open(name);
+                    const requests = await cache.keys();
+                    for (let req of requests) {
+                        if (req.url.includes(selectedSong)) {
+                            await cache.delete(req);
+                        }
+                    }
+                }
+            }
+            alert(`"${selectedSong}" has been removed from cache.`);
+            location.reload();
+        }
+    }
+
+    async function clearAllSongs() {
+        if (confirm('Are you sure you want to completely clear ALL custom songs and track cache? This cannot be undone.')) {
+            // Clear localStorage
+            localStorage.clear();
+
+            // Clear Cache API entirely
+            if ('caches' in window) {
+                const cacheNames = await caches.keys();
+                for (let name of cacheNames) {
+                    await caches.delete(name);
+                }
+            }
+
+            // Clear IndexedDB (often used for large songpacks/blobs)
+            if (window.indexedDB && window.indexedDB.databases) {
+                const dbs = await window.indexedDB.databases();
+                dbs.forEach(db => {
+                    window.indexedDB.deleteDatabase(db.name);
+                });
+            }
+
+            alert('All song caches have been completely cleared.');
+            location.reload();
+        }
+    }
+
+    // Bind event listeners to UI buttons
+    document.getElementById('delete-song-btn').addEventListener('click', deleteSelectedSong);
+    document.getElementById('clear-songs-btn').addEventListener('click', clearAllSongs);
+    document.getElementById('mobile-delete-song-btn').addEventListener('click', deleteSelectedSong);
+    document.getElementById('mobile-clear-songs-btn').addEventListener('click', clearAllSongs);
+</script>
 </body>
 </html>
