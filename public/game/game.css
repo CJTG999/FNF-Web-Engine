@@ -185,7 +185,7 @@ label .val-tag {
     font-size: 11px;
 }
 
-select, input[type="text"], input[type="file"], input[type="number"] {
+select, input[type="text"], input[type="file"] {
     background: var(--bg-input);
     color: var(--text-main);
     border: 1px solid var(--border-subtle);
@@ -197,7 +197,7 @@ select, input[type="text"], input[type="file"], input[type="number"] {
     transition: all 0.2s ease;
 }
 
-select:focus, input[type="text"]:focus, input[type="number"]:focus {
+select:focus, input[type="text"]:focus {
     border-color: var(--accent-purple);
     box-shadow: 0 0 0 2px rgba(141, 92, 255, 0.2);
 }
@@ -296,6 +296,26 @@ input[type="range"]::-webkit-slider-thumb {
     touch-action: none;
 }
 
+#fps-display {
+    position: absolute;
+    top: calc(12px + var(--sat));
+    right: calc(12px + var(--sar));
+    z-index: 40;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-green);
+    background: rgba(8, 9, 13, 0.75);
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+    pointer-events: none;
+}
+
+#fps-display.hidden {
+    display: none;
+}
+
 canvas#game {
     width: 100%;
     height: 100%;
@@ -303,6 +323,35 @@ canvas#game {
     display: block;
     z-index: 1;
     touch-action: none;
+}
+
+#cutscene-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+#cutscene-layer video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    object-fit: contain;
+    background: #000;
+    pointer-events: none;
+}
+
+#cutscene-layer video.cutscene-active {
+    display: block;
+}
+
+#main-stage.cutscene-hide-gameplay #game,
+#main-stage.cutscene-hide-gameplay #fps-display,
+#main-stage.cutscene-hide-gameplay #mobile-pause-btn {
+    visibility: hidden !important;
 }
 
 .overlay {
@@ -625,3 +674,5 @@ canvas#game {
 body.playing-active #sidebar {
     display: none !important;
 }
+
+#bg-video, #bg-image { display: none; }
