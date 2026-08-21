@@ -298,13 +298,13 @@ async function buildMergedEngineSource() {
     // The packager itself pulls the current live engine files from these paths.
     // They are merged into index.html before the standalone file is created.
     const [indexResponse, cssResponse, jsResponse] = await Promise.all([
-        fetch('/index.html', { cache: 'no-store' }),
+        fetch('/game/FNFWE.html', { cache: 'no-store' }),
         fetch('/game/game.css', { cache: 'no-store' }),
         fetch('/game/game.js', { cache: 'no-store' })
     ]);
 
     if (!indexResponse.ok) {
-        throw new Error(`Could not load /index.html (HTTP ${indexResponse.status}).`);
+        throw new Error(`Could not load /game/FNFWE.html (HTTP ${indexResponse.status}).`);
     }
     if (!cssResponse.ok) {
         throw new Error(`Could not load /game/game.css (HTTP ${cssResponse.status}).`);
