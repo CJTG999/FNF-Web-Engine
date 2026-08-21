@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FNF Web Engine - Single-File Offline Packager</title>
+    <title>FNF Web Engine - Single-File Songpack Converter</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -292,42 +292,114 @@ async function processFiles(files) {
     }
 }
 
-function makeStandaloneEngine() {
-    // Use the exact latest engine HTML, but inline the latest CSS and JS so the
-    // generated file does not depend on local game.html/game.css/game.js files.
-    let standaloneHtml = LATEST_ENGINE_HTML.split("<\/script>").join("<" + "/script>");
+const PACKAGER_SCRIPT_CLOSE = '</scr' + 'ipt>';
 
-    standaloneHtml = standaloneHtml
-        .replace('<link rel="stylesheet" href="game.css">',
-            `<style>\n${LATEST_ENGINE_CSS}\n</style>`)
-        .replace('<script src="game.js"><\/script>',
-            `<script>\n${LATEST_ENGINE_JS}\n<\/script>`);
+async function buildMergedEngineSource() {
+    // The packager itself pulls the current live engine files from these paths.
+    // They are merged into index.html before the standalone file is created.
+    const [indexResponse, cssResponse, jsResponse] = await Promise.all([
+        fetch('/index.html', { cache: 'no-store' }),
+        fetch('/game/game.css', { cache: 'no-store' }),
+        fetch('/game/game.js', { cache: 'no-store' })
+    ]);
 
-    const packsLiteral = JSON.stringify(base64Packs);
+    if (!indexResponse.ok) {
+        throw new Error(`Could not load /index.html (HTTP ${indexResponse.status}).`);
+    }
+    if (!cssResponse.ok) {
+        throw new Error(`Could not load /game/game.css (HTTP ${cssResponse.status}).`);
+    }
+    if (!jsResponse.ok) {
+        throw new Error(`Could not load /game/game.js (HTTP ${jsResponse.status}).`);
+    }
 
-    // Inject the embedded-pack loader into the latest game.js before initAssets()
-    // executes. The engine's normal upload/import functionality remains intact.
-    const embeddedLoader = `
+    const indexHtml = await indexResponse.text();
+    const cssText = await cssResponse.text();
+    const jsText = await jsResponse.text();
+
+    let html = indexHtml;
+
+    // Remove the external stylesheet reference and replace it with the actual
+    // current game.css contents.
+    const cssTag = `<style id="merged-game-css">\n${cssText}\n</style>`;
+    const cssLinkPattern = /<link\b[^>]*href=["'][^"']*game\.css[^"']*["'][^>]*>\s*/gi;
+    if (cssLinkPattern.test(html)) {
+        html = html.replace(cssLinkPattern, cssTag + '\n');
+    } else {
+        html = html.replace(/<\/head>/i, cssTag + '\n</head>');
+    }
+
+    // Remove the external game.js reference and replace it with the actual
+    // current game.js contents. This preserves every other script in index.html.
+    const jsTag = `<script id="merged-game-js">\n${jsText}\n${PACKAGER_SCRIPT_CLOSE}`;
+    const jsScriptPattern = /<script\b[^>]*src=["'][^"']*game\.js[^"']*["'][^>]*>\s*<\/script>/gi;
+    if (jsScriptPattern.test(html)) {
+        html = html.replace(jsScriptPattern, jsTag);
+    } else {
+        html = html.replace(/<\/body>/i, jsTag + '\n</body>');
+    }
+
+    // The merged engine is now completely self-contained with respect to the
+    // three local engine files. Keep other legitimate external resources in
+    // index.html unchanged.
+    return html;
+}
+
+async function makeStandaloneEngine() {
+    let standaloneHtml = await buildMergedEngineSource();
+
+    // Keep each pack outside executable JavaScript. This avoids JSON.stringify()
+    // and avoids creating a giant JS array/string when large WEM files are used.
+    const embeddedPackTags = base64Packs.map((pack, index) => {
+        const safeName = JSON.stringify(pack.name);
+        return `<script type="application/octet-stream" id="embedded-songpack-${index}" data-name=${safeName}>${pack.data}${PACKAGER_SCRIPT_CLOSE}`;
+    }).join('');
+
+    const embeddedBootstrap = `
+<script>
 /* OFFLINE PACKAGER - EMBEDDED SONGPACKS */
-const EMBEDDED_SONGPACKS = ${packsLiteral};
+(async function() {
+    try {
+        // game.js has already been merged into index.html and executed before
+        // this bootstrap because this block is inserted immediately before body.
+        if (typeof initAssets === "function") {
+            await initAssets();
+        }
+        if (typeof loadEmbeddedSongpacks === "function") {
+            await loadEmbeddedSongpacks();
+        }
+    } catch (err) {
+        console.error("Standalone engine initialization failed:", err);
+        if (typeof showSafeError === "function") {
+            showSafeError(err.message || "Standalone engine initialization failed.");
+        }
+    }
+})();
 
 async function loadEmbeddedSongpacks() {
-    if (!Array.isArray(EMBEDDED_SONGPACKS) || EMBEDDED_SONGPACKS.length === 0) return;
+    const nodes = Array.from(document.querySelectorAll('script[type="application/octet-stream"][id^="embedded-songpack-"]'));
+    if (!nodes.length) return;
 
     try {
-        loadingStatus.innerText = "Loading embedded songpacks...";
-        for (let i = 0; i < EMBEDDED_SONGPACKS.length; i++) {
-            const pack = EMBEDDED_SONGPACKS[i];
-            loadingStatus.innerText = "Loading songpack " + (i + 1) + "/" + EMBEDDED_SONGPACKS.length + ": " + pack.name;
+        if (typeof loadingStatus !== "undefined" && loadingStatus) {
+            loadingStatus.innerText = "Loading embedded songpacks...";
+        }
 
-            const binaryStr = atob(pack.data);
+        for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            const packName = node.dataset.name || ("embedded_pack_" + (i + 1));
+            if (typeof loadingStatus !== "undefined" && loadingStatus) {
+                loadingStatus.innerText = "Loading songpack " + (i + 1) + "/" + nodes.length + ": " + packName;
+            }
+
+            const binaryStr = atob(node.textContent.trim());
             const bytes = new Uint8Array(binaryStr.length);
             for (let j = 0; j < binaryStr.length; j++) {
                 bytes[j] = binaryStr.charCodeAt(j);
             }
 
             const packId = "embedded_pack_" + Date.now() + "_" + i;
-            await loadSongpackArchive(bytes.buffer, pack.name, packId);
+            await loadSongpackArchive(bytes.buffer, packName, packId);
         }
 
         const select = document.getElementById("preset-select");
@@ -348,32 +420,21 @@ async function loadEmbeddedSongpacks() {
         }
     }
 }
-`;
+${PACKAGER_SCRIPT_CLOSE}`;
 
-    // Replace the first occurrence of the final initAssets() call with a chained
-    // startup so embedded packs are loaded after the latest engine initializes.
-    const latestJsInline = LATEST_ENGINE_JS.replace(
-        /\n\s*initAssets\(\);\s*$/,
-        `\n${embeddedLoader}\n\ninitAssets().then(() => loadEmbeddedSongpacks());`
-    );
-
-    standaloneHtml = standaloneHtml
-        .replace('<link rel="stylesheet" href="game.css">',
-            `<style>\n${LATEST_ENGINE_CSS}\n</style>`)
-        .replace('<script src="game.js"><\/script>',
-            `<script>\n${LATEST_ENGINE_JS}\n<\/script>`);
+    standaloneHtml = standaloneHtml.replace('</body>', `${embeddedPackTags}${embeddedBootstrap}\n</body>`);
 
     return standaloneHtml;
 }
 
-btnBuild.onclick = () => {
+btnBuild.onclick = async () => {
     if (!selectedFiles.length || !base64Packs.length) return;
 
     statusText.innerText = 'Building standalone engine with all selected songpacks...';
     progressFill.style.width = '100%';
 
     try {
-        const standaloneCode = makeStandaloneEngine();
+        const standaloneCode = await makeStandaloneEngine();
         const blob = new Blob([standaloneCode], { type: 'text/html' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
