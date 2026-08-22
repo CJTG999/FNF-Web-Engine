@@ -346,22 +346,51 @@ async function buildMergedEngineSource() {
 }
 
 async function makeStandaloneEngine() {
-    let standaloneHtml = await buildMergedEngineSource();
+    const standaloneHtml = await buildMergedEngineSource();
 
-    // Keep each pack outside executable JavaScript. This avoids JSON.stringify()
-    // and avoids creating a giant JS array/string when large WEM files are used.
-    const embeddedPackTags = base64Packs.map((pack, index) => {
-        const safeName = JSON.stringify(pack.name);
-        return `<script type="application/octet-stream" id="embedded-songpack-${index}" data-name=${safeName}>${pack.data}${PACKAGER_SCRIPT_CLOSE}`;
-    }).join('');
+    /*
+     * IMPORTANT:
+     * Do NOT concatenate the embedded WEM data into one giant JavaScript
+     * string. Large songpacks can exceed the browser's maximum string length.
+     *
+     * Instead, return Blob parts. The base64 data that was already read from
+     * each file is kept as its own string and is handed directly to Blob.
+     * This lets the browser build the final file without Array.join() or
+     * JSON.stringify() on the entire package.
+     */
+    const bodyMarker = '</body>';
+    const bodyIndex = standaloneHtml.lastIndexOf(bodyMarker);
+    if (bodyIndex === -1) {
+        throw new Error('The merged index.html does not contain a closing </body> tag.');
+    }
 
-    const embeddedBootstrap = `
+    const htmlBeforeBody = standaloneHtml.slice(0, bodyIndex);
+    const htmlAfterBody = standaloneHtml.slice(bodyIndex);
+
+    const parts = [htmlBeforeBody];
+
+    for (let index = 0; index < base64Packs.length; index++) {
+        const pack = base64Packs[index];
+        const safeName = String(pack.name || ('Songpack ' + (index + 1)))
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+
+        // Keep the base64 payload as a separate Blob part. Do not place it
+        // inside a template literal because that would duplicate the string.
+        parts.push(
+            `<script type="application/octet-stream" id="embedded-songpack-${index}" data-name="${safeName}">`
+        );
+        parts.push(pack.data);
+        parts.push(PACKAGER_SCRIPT_CLOSE);
+    }
+
+    parts.push(`
 <script>
 /* OFFLINE PACKAGER - EMBEDDED SONGPACKS */
 (async function() {
     try {
-        // game.js has already been merged into index.html and executed before
-        // this bootstrap because this block is inserted immediately before body.
         if (typeof initAssets === "function") {
             await initAssets();
         }
@@ -388,6 +417,7 @@ async function loadEmbeddedSongpacks() {
         for (let i = 0; i < nodes.length; i++) {
             const node = nodes[i];
             const packName = node.dataset.name || ("embedded_pack_" + (i + 1));
+
             if (typeof loadingStatus !== "undefined" && loadingStatus) {
                 loadingStatus.innerText = "Loading songpack " + (i + 1) + "/" + nodes.length + ": " + packName;
             }
@@ -420,11 +450,13 @@ async function loadEmbeddedSongpacks() {
         }
     }
 }
-${PACKAGER_SCRIPT_CLOSE}`;
+${PACKAGER_SCRIPT_CLOSE}`);
 
-    standaloneHtml = standaloneHtml.replace('</body>', `${embeddedPackTags}${embeddedBootstrap}\n</body>`);
+    parts.push(htmlAfterBody);
 
-    return standaloneHtml;
+    // Return a Blob directly. This is the key fix: there is no Array.join(),
+    // giant concatenated HTML string, or JSON.stringify() of the WEM data.
+    return new Blob(parts, { type: 'text/html' });
 }
 
 btnBuild.onclick = async () => {
@@ -434,8 +466,7 @@ btnBuild.onclick = async () => {
     progressFill.style.width = '100%';
 
     try {
-        const standaloneCode = await makeStandaloneEngine();
-        const blob = new Blob([standaloneCode], { type: 'text/html' });
+        const blob = await makeStandaloneEngine();
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
