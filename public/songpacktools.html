@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FNFWE Songpack Maker</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
 
   <style>
     :root {
@@ -995,6 +996,160 @@
 
     };
 
+  async function mixAudioBuffersToMp3(buffers) {
+
+    if (buffers.length === 0) {
+      return null;
+    }
+
+    let maxLen = 0;
+
+    let maxChannels = 1;
+
+    let sampleRate =
+      buffers[0].sampleRate;
+
+
+    buffers.forEach(b => {
+
+      if (b.length > maxLen) {
+        maxLen = b.length;
+      }
+
+      if (b.numberOfChannels > maxChannels) {
+        maxChannels = b.numberOfChannels;
+      }
+
+    });
+
+
+    const offlineCtx =
+      new OfflineAudioContext(
+        maxChannels,
+        maxLen,
+        sampleRate
+      );
+
+
+    buffers.forEach(b => {
+
+      const source =
+        offlineCtx.createBufferSource();
+
+      source.buffer = b;
+
+      source.connect(
+        offlineCtx.destination
+      );
+
+      source.start(0);
+
+    });
+
+
+    const renderedBuffer =
+      await offlineCtx.startRendering();
+
+    return audioBufferToMp3Blob(
+      renderedBuffer
+    );
+
+  }
+
+
+  function audioBufferToMp3Blob(buffer) {
+
+    if (typeof lamejs === 'undefined') {
+      log('LAME.js not found! Outputting WAV instead.', 'error');
+      return audioBufferToWavBlob(buffer);
+    }
+
+    const numChannels =
+      buffer.numberOfChannels;
+
+    const sampleRate =
+      buffer.sampleRate;
+
+    const mp3encoder =
+      new lamejs.Mp3Encoder(numChannels, sampleRate, 128);
+
+    const mp3Data = [];
+
+    const left =
+      buffer.getChannelData(0);
+
+    const right =
+      numChannels > 1 ? buffer.getChannelData(1) : left;
+
+    const sampleBlockSize = 1152;
+
+
+    for (
+      let i = 0;
+      i < left.length;
+      i += sampleBlockSize
+    ) {
+
+      const leftChunk =
+        new Int16Array(sampleBlockSize);
+
+      const rightChunk =
+        new Int16Array(sampleBlockSize);
+
+
+      for (
+        let j = 0;
+        j < sampleBlockSize;
+        j++
+      ) {
+
+        if (i + j < left.length) {
+
+          let leftSample = left[i + j];
+          leftSample = Math.max(-1, Math.min(1, leftSample));
+          leftChunk[j] = leftSample < 0 ? leftSample * 0x8000 : leftSample * 0x7FFF;
+
+          if (numChannels > 1) {
+            let rightSample = right[i + j];
+            rightSample = Math.max(-1, Math.min(1, rightSample));
+            rightChunk[j] = rightSample < 0 ? rightSample * 0x8000 : rightSample * 0x7FFF;
+          }
+
+        }
+
+      }
+
+
+      let mp3buf;
+      if (numChannels === 1) {
+        mp3buf = mp3encoder.encodeBuffer(leftChunk);
+      } else {
+        mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+      }
+
+      if (mp3buf.length > 0) {
+        mp3Data.push(mp3buf);
+      }
+
+    }
+
+
+    const flushbuf =
+      mp3encoder.flush();
+
+    if (flushbuf.length > 0) {
+      mp3Data.push(flushbuf);
+    }
+
+
+    return new Blob(
+      mp3Data,
+      {
+        type: 'audio/mp3'
+      }
+    );
+
+  }
 
   async function mixAudioBuffersToWav(buffers) {
 
@@ -1837,16 +1992,16 @@
               audioBuffers.length > 0
             ) {
 
-              const wavBlob =
-                await mixAudioBuffersToWav(
+              const mp3Blob =
+                await mixAudioBuffersToMp3(
                   audioBuffers
                 );
 
               outputZip
                 .folder(song)
                 .file(
-                  'audio.wav',
-                  wavBlob
+                  'audio.mp3',
+                  mp3Blob
                 );
 
             }
@@ -2365,8 +2520,8 @@
               audioBuffers.length > 0
             ) {
 
-              const wavBlob =
-                await mixAudioBuffersToWav(
+              const mp3Blob =
+                await mixAudioBuffersToMp3(
                   audioBuffers
                 );
 
@@ -2374,8 +2529,8 @@
               outputZip
                 .folder(song)
                 .file(
-                  'audio.wav',
-                  wavBlob
+                  'audio.mp3',
+                  mp3Blob
                 );
 
             }
@@ -3454,8 +3609,8 @@
               audioBuffers.length > 0
             ) {
 
-              const wavBlob =
-                await mixAudioBuffersToWav(
+              const mp3Blob =
+                await mixAudioBuffersToMp3(
                   audioBuffers
                 );
 
@@ -3465,8 +3620,8 @@
                   item.name
                 )
                 .file(
-                  'audio.wav',
-                  wavBlob
+                  'audio.mp3',
+                  mp3Blob
                 );
 
             }
