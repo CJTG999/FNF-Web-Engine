@@ -41,6 +41,33 @@
     <button class="btn-ui" style="width: auto; padding: 10px 24px;" onclick="document.getElementById('error-overlay').classList.add('hidden')">DISMISS</button>
 </div>
 
+<!-- INPUT DELAY CALCULATOR MODAL -->
+<div id="delay-calc-modal" class="overlay hidden" style="z-index: 3000;">
+    <div class="pause-card" style="max-width: 400px; text-align: center;">
+        <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 900; color: var(--accent-cyan);">INPUT DELAY CALCULATOR</h2>
+        <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 16px;">
+            Tap spacebar or the button below rhythmically on the beat pulse. The engine will calculate your average latency.
+        </p>
+        
+        <div id="calc-pulse-box" style="width: 80px; height: 80px; border-radius: 50%; background: var(--accent-purple); margin: 0 auto 16px auto; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; box-shadow: var(--glow-purple); transition: transform 0.05s ease;">
+            TAP
+        </div>
+
+        <div style="font-family: var(--font-mono); font-size: 14px; margin-bottom: 12px; color: var(--text-main);">
+            Calculated Delay: <span id="calc-result-val" style="color: var(--accent-green); font-weight: 700;">0 ms</span>
+        </div>
+        <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 18px;" id="calc-samples-count">
+            Samples: 0 / 10
+        </div>
+
+        <div style="display: flex; gap: 8px; width: 100%;">
+            <button id="calc-tap-btn" class="btn-ui" style="background: var(--accent-purple); color: #fff; flex: 1;">TAP HERE</button>
+            <button id="calc-apply-btn" class="btn-ui" style="background: var(--accent-green); color: #000; flex: 1;" disabled>APPLY</button>
+            <button id="calc-close-btn" class="btn-ui" style="flex: 1;">CANCEL</button>
+        </div>
+    </div>
+</div>
+
 <!-- DESKTOP SIDEBAR -->
 <div id="sidebar">
     <div class="brand-container">
@@ -61,6 +88,10 @@
 
         <label style="margin-top: 6px;">Song Offset <span class="val-tag" id="offset-val">0 ms</span></label>
         <input type="range" id="offset-slider" min="-1000" max="1000" step="0.1" value="0">
+
+        <label style="margin-top: 6px;">Input Delay <span class="val-tag" id="input-delay-val">0 ms</span></label>
+        <input type="range" id="input-delay-slider" min="-500" max="500" step="1" value="0">
+        <button id="open-calc-btn" class="btn-ui" style="margin-top: 6px; font-size: 11px;">⏱ Input Delay Calculator</button>
 
         <label style="margin-top: 6px;">Note Style</label>
         <select id="note-style-select">
@@ -102,10 +133,10 @@
     <div class="input-group">
         <label>Keybinds (L, D, U, R)</label>
         <div class="keybind-grid">
-            <input type="text" id="key-0" value="A" maxlength="1">
-            <input type="text" id="key-1" value="S" maxlength="1">
-            <input type="text" id="key-2" value="W" maxlength="1">
-            <input type="text" id="key-3" value="D" maxlength="1">
+            <button id="key-0" class="btn-ui">A</button>
+            <button id="key-1" class="btn-ui">S</button>
+            <button id="key-2" class="btn-ui">W</button>
+            <button id="key-3" class="btn-ui">D</button>
         </div>
     </div>
 
@@ -136,9 +167,18 @@
     </div>
 
     <div class="input-group">
+        <label>Custom Captions (.srt)</label>
+        <input type="file" id="desktop-srt-upload" accept=".srt">
+    </div>
+
+    <div class="input-group">
         <label>Background Media</label>
         <input type="file" id="bg-file-up" accept="image/*,video/*">
         <button id="bg-clear-btn" class="btn-ui" style="margin-top: 4px;">Clear Background</button>
+    </div>
+
+    <div class="input-group" style="margin-top: 10px;">
+        <button id="clear-song-list-btn" class="btn-ui btn-danger">🗑 CLEAR SAVED SONG LIST</button>
     </div>
 
     <a href="./FNFWESettings.html" class="btn-ui btn-studio-link">
@@ -149,125 +189,94 @@
 <!-- DEDICATED MOBILE LAUNCHER UI -->
 <div id="mobile-launcher">
     <div class="mobile-header">
-        <div class="brand-container" style="padding-bottom:0; border-bottom:none; margin-bottom:0;">
+        <div class="brand-container" style="padding-bottom:0; border-bottom: none; margin-bottom:0;">
             <div class="brand-logo">FNF</div>
             <div>
-                <div class="brand-title">FNF Mobile</div>
+                <div class="brand-title">FNF Mobile Web</div>
                 <span class="brand-version">v1.0.0</span>
             </div>
         </div>
-        <a href="./FNFWESettings.html" class="btn-ui" style="width:auto; padding:8px 12px;">⚙ Settings</a>
     </div>
 
     <div class="mobile-card">
-        <div class="mobile-card-title">Select Song</div>
-        <select id="mobile-preset-select" style="margin-bottom: 10px; padding: 12px;">
-            <option value="">-- Choose a Song --</option>
+        <div class="mobile-card-title">Select Track</div>
+        <select id="mobile-preset-select" style="margin-bottom: 10px;">
+            <option value="">-- Select A Song --</option>
             <option value="guns">Guns (Week 7)</option>
         </select>
-        <button id="mobile-start-btn" class="btn-start" style="width: 100%; padding: 16px; font-size: 16px;" disabled>SELECT SONG</button>
+        <input type="file" id="mobile-songpack-up" accept=".wem,.zip" style="margin-bottom: 10px;">
+        <button id="mobile-start-btn" class="btn-start" style="width: 100%; padding: 14px;" disabled>SELECT A TRACK</button>
     </div>
 
     <div class="mobile-card">
-        <div class="mobile-card-title">Quick Settings</div>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-            <div>
-                <label>Scroll Speed <span class="val-tag" id="mobile-speed-val">1.60x</span></label>
-                <input type="range" id="mobile-speed-slider" min="0.1" max="5" step="0.05" value="1.6" style="margin-top:6px;">
-            </div>
-            <div>
-                <label>Master Volume <span class="val-tag" id="mobile-vol-val">100%</span></label>
-                <input type="range" id="mobile-vol-slider" min="0" max="1" step="0.01" value="1" style="margin-top:6px;">
-            </div>
-            <div>
-                <label>Note Style</label>
-                <select id="mobile-note-style-select" style="margin-top: 6px;">
-                    <option value="arrows">Arrows</option>
-                    <option value="triangles">Triangles</option>
-                    <option value="circles">Circles</option>
-                    <option value="squares">Squares</option>
-                </select>
-            </div>
-            <div class="mobile-grid-2">
-                <button id="mobile-bot-toggle" class="btn-ui">Botplay: OFF</button>
-                <button id="mobile-fps-toggle" class="btn-ui">FPS: ON</button>
-            </div>
+        <div class="mobile-card-title">Gameplay Tweaks</div>
+        <div class="mobile-grid-2">
+            <button id="mobile-bot-toggle" class="btn-ui">Botplay: OFF</button>
+            <button id="mobile-fps-toggle" class="btn-ui">FPS: ON</button>
             <button id="mobile-vsync-toggle" class="btn-ui">VSync: ON</button>
         </div>
+        <label style="margin-top: 12px;">Scroll Speed <span class="val-tag" id="mobile-speed-val">1.60x</span></label>
+        <input type="range" id="mobile-speed-slider" min="0.1" max="5" step="0.05" value="1.6">
+        
+        <label style="margin-top: 12px;">Note Style</label>
+        <select id="mobile-note-style-select">
+            <option value="arrows">Arrows</option>
+            <option value="triangles">Triangles</option>
+            <option value="circles">Circles</option>
+            <option value="squares">Squares</option>
+        </select>
+
+        <label style="margin-top: 12px;">Volume <span class="val-tag" id="mobile-vol-val">100%</span></label>
+        <input type="range" id="mobile-vol-slider" min="0" max="1" step="0.01" value="1">
     </div>
 
     <div class="mobile-card">
         <div class="mobile-card-title">UI Layout</div>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-            <div>
-                <label>Receptor Y Offset <span class="val-tag" id="m-val-rec-y">0px</span></label>
-                <input type="range" id="m-slider-rec-y" min="-300" max="300" step="10" value="0" style="margin-top:6px;">
-            </div>
-            <div>
-                <label>Receptor Size <span class="val-tag" id="m-val-rec-size">1.0x</span></label>
-                <input type="range" id="m-slider-rec-size" min="0.5" max="1.5" step="0.1" value="1" style="margin-top:6px;">
-            </div>
-            <div>
-                <label>Score UI X Offset <span class="val-tag" id="m-val-ui-x">0px</span></label>
-                <input type="range" id="m-slider-ui-x" min="-300" max="300" step="10" value="0" style="margin-top:6px;">
-            </div>
-            <div>
-                <label>Score UI Y Offset <span class="val-tag" id="m-val-ui-y">0px</span></label>
-                <input type="range" id="m-slider-ui-y" min="-300" max="300" step="10" value="0" style="margin-top:6px;">
-            </div>
-            <div>
-                <label>Score UI Scale <span class="val-tag" id="m-val-ui-scale">1.0x</span></label>
-                <input type="range" id="m-slider-ui-scale" min="0.5" max="1.5" step="0.1" value="1" style="margin-top:6px;">
-            </div>
-        </div>
-    </div>
+        <label>Receptor Y <span class="val-tag" id="m-val-rec-y">0px</span></label>
+        <input type="range" id="m-slider-rec-y" min="-300" max="300" step="10" value="0">
+        
+        <label style="margin-top: 6px;">Receptor Size <span class="val-tag" id="m-val-rec-size">1.0x</span></label>
+        <input type="range" id="m-slider-rec-size" min="0.5" max="1.5" step="0.1" value="1.0">
 
-    <div class="mobile-card">
-        <div class="mobile-card-title">Import Custom Track</div>
-        <input type="file" id="mobile-songpack-up" accept=".wem,.zip">
+        <label style="margin-top: 6px;">UI X Offset <span class="val-tag" id="m-val-ui-x">0px</span></label>
+        <input type="range" id="m-slider-ui-x" min="-300" max="300" step="10" value="0">
+
+        <label style="margin-top: 6px;">UI Y Offset <span class="val-tag" id="m-val-ui-y">0px</span></label>
+        <input type="range" id="m-slider-ui-y" min="-300" max="300" step="10" value="0">
+        
+        <label style="margin-top: 6px;">UI Scale <span class="val-tag" id="m-val-ui-scale">1.0x</span></label>
+        <input type="range" id="m-slider-ui-scale" min="0.5" max="1.5" step="0.1" value="1.0">
     </div>
 </div>
 
-<!-- GAME CANVAS & OVERLAYS STAGE -->
 <div id="main-stage">
-    <div id="fps-display">FPS: 60</div>
-    <button id="mobile-pause-btn">⏸</button>
-    <div id="pause-countdown-overlay" class="hidden">3</div>
+    <div id="vslice-lyrics"></div>
+    <div id="fps-display">FPS: 0</div>
+    <div id="mobile-pause-btn">⏸</div>
+    <canvas id="game"></canvas>
 
-    <!-- Loading Overlay -->
-    <div id="loading-screen" class="overlay">
-        <div class="spinner"></div>
-        <div style="color: var(--text-main); font-size: 20px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px;">LOADING ENGINE</div>
-        <div id="loading-status" style="color: var(--text-muted); font-family: var(--font-mono); font-size: 12px;">Initializing systems...</div>
-    </div>
-
-    <!-- Start Overlay (Desktop) -->
     <div id="start-screen" class="overlay">
-        <button id="start-btn" class="btn-start" disabled>SELECT SONG</button>
-        <p style="color: var(--text-muted); margin-top: 18px; font-family: var(--font-mono); font-size: 12px;">
-            [ENTER / SPACE] Play/Pause • [R] Restart • Bound Keys to Play
-        </p>
+        <button id="start-btn" class="btn-start" disabled>AWAITING SONG SELECT</button>
     </div>
 
-    <!-- Pause Overlay -->
     <div id="pause-screen" class="overlay hidden">
         <div class="pause-card">
-            <h2 style="margin: 0 0 10px 0; font-size: 28px; font-weight: 900; letter-spacing: 2px;">PAUSED</h2>
-            <div id="pause-menu" style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-                <button class="pause-btn active" id="pause-btn-resume" data-action="resume">RESUME</button>
-                <button class="pause-btn" id="pause-btn-restart" data-action="restart">RESTART</button>
-                <a href="./FNFWESettings.html" class="pause-btn">SETTINGS</a>
-                <button class="pause-btn" id="pause-btn-end" data-action="end">EXIT TO MENU</button>
-            </div>
+            <h2 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 900;">PAUSED</h2>
+            <a href="#" class="pause-btn" id="pause-btn-resume" data-action="resume">RESUME</a>
+            <a href="#" class="pause-btn" id="pause-btn-restart" data-action="restart">RESTART SONG</a>
+            <a href="#" class="pause-btn" id="pause-btn-end" data-action="end">EXIT TO MENU</a>
         </div>
     </div>
 
-    <canvas id="game"></canvas>
+    <div id="pause-countdown-overlay" class="hidden">3</div>
+    
+    <div id="loading-screen" class="overlay">
+        <div class="spinner"></div>
+        <div id="loading-status" style="font-weight: 800; font-size: 14px; letter-spacing: 2px;">INITIALIZING ENGINE...</div>
+    </div>
 </div>
 
-<!-- Toast Notifications Container -->
 <div id="toast-container"></div>
-
 <script src="game.js"></script>
 </body>
 </html>

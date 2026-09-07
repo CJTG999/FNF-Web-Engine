@@ -17,7 +17,7 @@
    }
    
    const defaultSettings = {
-       downscroll: false,
+       downscroll: true,
        middlescroll: false,
        ghostTapping: true,
        botplay: false,
@@ -25,12 +25,17 @@
        holdAnimation: true,
        playbackSpeed: 1.0,
        songOffset: 0,
+       inputDelay: 0,
        scrollSpeed: 1.6,
        noteStyle: "arrows",
        keyLeft: "A",
        keyDown: "S",
        keyUp: "W",
        keyRight: "D",
+       padLeft: 14,
+       padDown: 13,
+       padUp: 12,
+       padRight: 15,
        masterVolume: 100,
        songVolume: 100,
        hitSoundVolume: 50,
@@ -57,6 +62,18 @@
    let appSettings = { ...defaultSettings };
    let activeRuntimeSettings = { ...defaultSettings }; 
    let keys = ['a', 's', 'w', 'd'];
+   let padBinds = [14, 13, 12, 15];
+   let padState = [false, false, false, false];
+   let padMenuPrevState = { up: false, down: false, confirm: false, start: false };
+   let gamepadIndex = null;
+   
+   const BUTTON_NAMES = {
+       0: "A / Cross", 1: "B / Circle", 2: "X / Square", 3: "Y / Triangle",
+       4: "LB / L1", 5: "RB / R1", 6: "LT / L2", 7: "RT / R2",
+       8: "Select", 9: "Start", 10: "L-Stick Press", 11: "R-Stick Press",
+       12: "D-Pad Up", 13: "D-Pad Down", 14: "D-Pad Left", 15: "D-Pad Right"
+   };
+   
    let colors = ['#c24b99', '#00d7e8', '#73e85c', '#ff5264'];
    
    const canvas = document.getElementById('game');
@@ -85,6 +102,8 @@
    let frameCount = 0;
    let fps = 0;
    let lastFpsUpdate = performance.now();
+   let keybindListening = -1;
+   let padbindListening = -1;
    
    function checkIsMobile() {
        return window.matchMedia("(max-width: 850px), (pointer: coarse)").matches || 
@@ -201,7 +220,6 @@
        activeRuntimeSettings = { ...appSettings };
        isMobileMode = checkIsMobile();
    
-       // Performance and Mobile Overrides
        if (isMobileMode || activeRuntimeSettings.lowPower) {
            activeRuntimeSettings.downscroll = true;
            activeRuntimeSettings.noteSplashes = false;
@@ -211,15 +229,8 @@
            document.body.classList.remove('is-mobile-active');
        }
    
-       // Default specific UI settings if somehow absent
-       if (activeRuntimeSettings.receptorYOffset === undefined) activeRuntimeSettings.receptorYOffset = 0;
-       if (activeRuntimeSettings.receptorScale === undefined) activeRuntimeSettings.receptorScale = 1.0;
-       if (activeRuntimeSettings.uiXOffset === undefined) activeRuntimeSettings.uiXOffset = 0;
-       if (activeRuntimeSettings.uiYOffset === undefined) activeRuntimeSettings.uiYOffset = 0;
-       if (activeRuntimeSettings.uiScale === undefined) activeRuntimeSettings.uiScale = 1.0;
-       if (activeRuntimeSettings.fpsCounter === undefined) activeRuntimeSettings.fpsCounter = true;
-       if (activeRuntimeSettings.vsync === undefined) activeRuntimeSettings.vsync = true;
-   
+       if (activeRuntimeSettings.inputDelay === undefined) activeRuntimeSettings.inputDelay = 0;
+       
        const setUI = (id, key, unit, isFloat) => {
            const el = document.getElementById(id);
            if(el) {
@@ -247,12 +258,27 @@
            (activeRuntimeSettings.keyRight || "D").toLowerCase()
        ];
    
+       padBinds = [
+           activeRuntimeSettings.padLeft ?? 14,
+           activeRuntimeSettings.padDown ?? 13,
+           activeRuntimeSettings.padUp ?? 12,
+           activeRuntimeSettings.padRight ?? 15
+       ];
+   
        const k0 = document.getElementById('key-0');
        if (k0) {
-           document.getElementById('key-0').value = keys[0].toUpperCase();
-           document.getElementById('key-1').value = keys[1].toUpperCase();
-           document.getElementById('key-2').value = keys[2].toUpperCase();
-           document.getElementById('key-3').value = keys[3].toUpperCase();
+           document.getElementById('key-0').innerText = (activeRuntimeSettings.keyLeft || "A").toUpperCase();
+           document.getElementById('key-1').innerText = (activeRuntimeSettings.keyDown || "S").toUpperCase();
+           document.getElementById('key-2').innerText = (activeRuntimeSettings.keyUp || "W").toUpperCase();
+           document.getElementById('key-3').innerText = (activeRuntimeSettings.keyRight || "D").toUpperCase();
+       }
+   
+       const p0 = document.getElementById('pad-0');
+       if (p0) {
+           document.getElementById('pad-0').innerText = BUTTON_NAMES[padBinds[0]] || `Btn ${padBinds[0]}`;
+           document.getElementById('pad-1').innerText = BUTTON_NAMES[padBinds[1]] || `Btn ${padBinds[1]}`;
+           document.getElementById('pad-2').innerText = BUTTON_NAMES[padBinds[2]] || `Btn ${padBinds[2]}`;
+           document.getElementById('pad-3').innerText = BUTTON_NAMES[padBinds[3]] || `Btn ${padBinds[3]}`;
        }
    
        colors = [
@@ -284,6 +310,10 @@
            document.getElementById('playspeed-val').innerText = Number(activeRuntimeSettings.playbackSpeed).toFixed(2) + 'x';
            document.getElementById('offset-slider').value = activeRuntimeSettings.songOffset;
            document.getElementById('offset-val').innerText = activeRuntimeSettings.songOffset + ' ms';
+           
+           document.getElementById('input-delay-slider').value = activeRuntimeSettings.inputDelay;
+           document.getElementById('input-delay-val').innerText = activeRuntimeSettings.inputDelay + ' ms';
+   
            document.getElementById('note-style-select').value = activeRuntimeSettings.noteStyle || "arrows";
        }
    
@@ -450,14 +480,14 @@
        let manifestFiles = [];
        
        try {
-           const res = await fetch('./songpacks/manifest.json');
+           const res = await fetch('./songpacks/index.json');
            if (res.ok) {
                manifestFiles = await res.json();
            }
        } catch (e) {}
    
        if (!Array.isArray(manifestFiles) || manifestFiles.length === 0) {
-           const commonPacks = ["songpack.wem", "pack1.wem", "pack2.wem", "pack3.wem", "week1.wem", "week2.wem", "week3.wem", "week4.wem", "week5.wem", "week6.wem", "week7.wem"];
+           const commonPacks = [""];
            manifestFiles = [];
            for (const fileName of commonPacks) {
                try {
@@ -990,6 +1020,64 @@
        applySettingsToEngine(); saveSettingsToStorage();
    };
    
+   document.getElementById('input-delay-slider').oninput = (e) => {
+       appSettings.inputDelay = parseInt(e.target.value, 10);
+       applySettingsToEngine(); saveSettingsToStorage();
+   };
+   
+   /* Input Delay Calculator */
+   let delaySamples = [];
+   let delayInterval = null;
+   let delayNextPulseTime = 0;
+   
+   document.getElementById('open-calc-btn').onclick = () => {
+       document.getElementById('delay-calc-modal').classList.remove('hidden');
+       delaySamples = [];
+       document.getElementById('calc-samples-count').innerText = "Samples: 0 / 10";
+       document.getElementById('calc-result-val').innerText = "0 ms";
+       document.getElementById('calc-apply-btn').disabled = true;
+   
+       delayNextPulseTime = performance.now() + 600;
+       delayInterval = setInterval(() => {
+           let box = document.getElementById('calc-pulse-box');
+           box.style.transform = 'scale(1.2)';
+           setTimeout(() => box.style.transform = 'scale(1)', 100);
+           delayNextPulseTime = performance.now() + 600;
+       }, 600);
+   };
+   
+   document.getElementById('calc-close-btn').onclick = () => {
+       document.getElementById('delay-calc-modal').classList.add('hidden');
+       clearInterval(delayInterval);
+   };
+   
+   const handleDelayTap = () => {
+       if (delaySamples.length >= 10) return;
+       let timeNow = performance.now();
+       let diff = timeNow - delayNextPulseTime;
+       if (Math.abs(diff) < 300) {
+           delaySamples.push(diff);
+           document.getElementById('calc-samples-count').innerText = `Samples: ${delaySamples.length} / 10`;
+           
+           let avg = delaySamples.reduce((a, b) => a + b, 0) / delaySamples.length;
+           document.getElementById('calc-result-val').innerText = `${Math.round(avg)} ms`;
+           
+           if (delaySamples.length >= 10) {
+               document.getElementById('calc-apply-btn').disabled = false;
+           }
+       }
+   };
+   
+   document.getElementById('calc-tap-btn').onclick = handleDelayTap;
+   
+   document.getElementById('calc-apply-btn').onclick = () => {
+       let avg = delaySamples.reduce((a, b) => a + b, 0) / delaySamples.length;
+       appSettings.inputDelay = Math.round(avg);
+       applySettingsToEngine(); saveSettingsToStorage();
+       document.getElementById('delay-calc-modal').classList.add('hidden');
+       clearInterval(delayInterval);
+   };
+   
    const handleNoteStyleChange = (val) => {
        appSettings.noteStyle = val;
        applySettingsToEngine(); saveSettingsToStorage();
@@ -1057,14 +1145,21 @@
    };
    
    [0, 1, 2, 3].forEach(i => {
-       const keyInp = document.getElementById(`key-${i}`);
-       if (keyInp) {
-           keyInp.oninput = () => {
-               if (keyInp.value) {
-                   const keysProps = ['keyLeft', 'keyDown', 'keyUp', 'keyRight'];
-                   appSettings[keysProps[i]] = keyInp.value.toUpperCase();
-                   applySettingsToEngine(); saveSettingsToStorage();
-               }
+       const keyBtn = document.getElementById(`key-${i}`);
+       if (keyBtn) {
+           keyBtn.onclick = () => {
+               keyBtn.innerText = "...";
+               keybindListening = i;
+           };
+       }
+   });
+   
+   [0, 1, 2, 3].forEach(i => {
+       const padBtn = document.getElementById(`pad-${i}`);
+       if (padBtn) {
+           padBtn.onclick = () => {
+               padBtn.innerText = "...";
+               padbindListening = i;
            };
        }
    });
@@ -1272,7 +1367,129 @@
    
    document.getElementById('mobile-pause-btn').onclick = pauseGame;
    
+   function pollGamepad() {
+       const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+       let gp = null;
+       if (gamepadIndex !== null && gamepads[gamepadIndex]) {
+           gp = gamepads[gamepadIndex];
+       } else {
+           for (let i = 0; i < gamepads.length; i++) {
+               if (gamepads[i] && gamepads[i].connected) {
+                   gp = gamepads[i];
+                   gamepadIndex = i;
+                   break;
+               }
+           }
+       }
+       if (!gp) return;
+   
+       if (padbindListening !== -1) {
+           for (let b = 0; b < gp.buttons.length; b++) {
+               const btn = gp.buttons[b];
+               const pressed = typeof btn === 'object' ? btn.pressed : btn > 0.5;
+               if (pressed) {
+                   const padProps = ['padLeft', 'padDown', 'padUp', 'padRight'];
+                   appSettings[padProps[padbindListening]] = b;
+                   applySettingsToEngine();
+                   saveSettingsToStorage();
+                   padbindListening = -1;
+                   break;
+               }
+           }
+           return;
+       }
+   
+       const isBtnPressed = (bIdx) => {
+           if (bIdx === undefined || bIdx === null || bIdx < 0 || !gp.buttons[bIdx]) return false;
+           const b = gp.buttons[bIdx];
+           return typeof b === 'object' ? b.pressed : b > 0.5;
+       };
+   
+       const dpadUp = isBtnPressed(12);
+       const dpadDown = isBtnPressed(13);
+       const dpadLeft = isBtnPressed(14);
+       const dpadRight = isBtnPressed(15);
+   
+       const faceDown = isBtnPressed(0);
+       const faceRight = isBtnPressed(1);
+       const faceLeft = isBtnPressed(2);
+       const faceUp = isBtnPressed(3);
+   
+       const l1 = isBtnPressed(4);
+       const r1 = isBtnPressed(5);
+       const l2 = isBtnPressed(6);
+       const r2 = isBtnPressed(7);
+   
+       const startBtnPad = isBtnPressed(9);
+   
+       if (isPaused) {
+           const navUp = dpadUp || (gp.axes[1] && gp.axes[1] < -0.5);
+           const navDown = dpadDown || (gp.axes[1] && gp.axes[1] > 0.5);
+           const confirm = faceDown || startBtnPad;
+   
+           if (navUp && !padMenuPrevState.up) {
+               pauseSelectedIndex = (pauseSelectedIndex - 1 + pauseBtns.length) % pauseBtns.length;
+               updatePauseMenuUI();
+           }
+           if (navDown && !padMenuPrevState.down) {
+               pauseSelectedIndex = (pauseSelectedIndex + 1) % pauseBtns.length;
+               updatePauseMenuUI();
+           }
+           if (confirm && !padMenuPrevState.confirm) {
+               triggerPauseAction(pauseBtns[pauseSelectedIndex].getAttribute('data-action'));
+           }
+   
+           padMenuPrevState.up = !!navUp;
+           padMenuPrevState.down = !!navDown;
+           padMenuPrevState.confirm = !!confirm;
+           return;
+       }
+   
+       if (!isPlaying) {
+           if (startBtnPad && !padMenuPrevState.start) {
+               if (!startBtn.disabled) start();
+           }
+           padMenuPrevState.start = !!startBtnPad;
+           return;
+       }
+   
+       if (startBtnPad && !padMenuPrevState.start) {
+           pauseGame();
+           padMenuPrevState.start = !!startBtnPad;
+           return;
+       }
+       padMenuPrevState.start = !!startBtnPad;
+   
+       for (let lane = 0; lane < 4; lane++) {
+           let isPressed = isBtnPressed(padBinds[lane]);
+   
+           if (lane === 0 && (dpadLeft || faceLeft || l1 || l2)) isPressed = true;
+           if (lane === 1 && (dpadDown || faceDown || l1 || l2)) isPressed = true;
+           if (lane === 2 && (dpadUp || faceUp || r1 || r2)) isPressed = true;
+           if (lane === 3 && (dpadRight || faceRight || r1 || r2)) isPressed = true;
+   
+           if (isPressed && !padState[lane]) {
+               padState[lane] = true;
+               pressLaneInput(lane, "pad_" + lane);
+           } else if (!isPressed && padState[lane]) {
+               padState[lane] = false;
+               releaseLaneInput(lane, "pad_" + lane);
+           }
+       }
+   }
+   
+   window.addEventListener("gamepadconnected", (e) => {
+       gamepadIndex = e.gamepad.index;
+       showToast(`Controller Connected: ${e.gamepad.id}`);
+   });
+   
+   window.addEventListener("gamepaddisconnected", (e) => {
+       if (gamepadIndex === e.gamepad.index) gamepadIndex = null;
+       showToast("Controller Disconnected");
+   });
+   
    function loop(now) {
+       pollGamepad();
        if (!isPlaying || isPaused || isCountingDown) return;
    
        if (activeRuntimeSettings.fpsCounter) {
@@ -1290,7 +1507,7 @@
        const stageHeight = canvas.style.height ? parseInt(canvas.style.height, 10) : window.innerHeight;
    
        const rawTime = (audioCtx.currentTime - startTime) * 1000 * activeRuntimeSettings.playbackSpeed;
-       songTime = rawTime - activeRuntimeSettings.songOffset;
+       songTime = rawTime - activeRuntimeSettings.songOffset - (activeRuntimeSettings.inputDelay || 0);
    
        ctx.fillStyle = '#08090d'; 
        ctx.fillRect(0, 0, stageWidth, stageHeight);
@@ -1312,7 +1529,7 @@
        activeNotes.forEach(n => {
            if (n.holdLength > 0 && n.holding) {
                if (n.isPlayer && !activeRuntimeSettings.botplay && !keyPressedState[n.lane]) {
-                   n.holding = false; n.missed = true; totalMisses++; health -= 0.04;
+                   n.holding = false; n.holdEnded = true; 
                } else if (songTime >= n.time + n.holdLength) {
                    n.holding = false; n.holdEnded = true; score += 50; health = Math.min(1, health + 0.02);
                }
@@ -1467,12 +1684,44 @@
        }
    }
    
+   function menuLoop() {
+       if (!isPlaying || isPaused) {
+           pollGamepad();
+       }
+       requestAnimationFrame(menuLoop);
+   }
+   requestAnimationFrame(menuLoop);
+   
    /* --- KEYBOARD & CONTROLLER INPUT HANDLING --- */
    
    window.onkeydown = (e) => {
        if (document.activeElement.tagName === 'INPUT') return;
-       const k = e.key.toLowerCase();
+       
+       if (keybindListening !== -1) {
+           e.preventDefault();
+           let k = e.key.toUpperCase();
+           if (e.code === 'ControlLeft') k = 'LCTRL';
+           if (e.code === 'ControlRight') k = 'RCTRL';
+           if (e.code === 'AltLeft') k = 'LALT';
+           if (e.code === 'AltRight') k = 'RALT';
+           if (k === ' ') k = 'SPACE';
    
+           const keysProps = ['keyLeft', 'keyDown', 'keyUp', 'keyRight'];
+           appSettings[keysProps[keybindListening]] = k;
+           applySettingsToEngine(); 
+           saveSettingsToStorage();
+           keybindListening = -1;
+           return;
+       }
+   
+       if (e.code === 'Space' && !document.getElementById('delay-calc-modal').classList.contains('hidden')) {
+           e.preventDefault();
+           handleDelayTap();
+           return;
+       }
+   
+       const k = e.key.toLowerCase();
+       
        if (isPaused) {
            if (k === 'arrowup' || k === 'w') {
                e.preventDefault();
@@ -1491,21 +1740,22 @@
            return;
        }
    
-       if (k === 'enter') {
+       if (k === 'enter' || k === ' ') {
            e.preventDefault();
            if (isPlaying) pauseGame(); else if (!startBtn.disabled) start();
            return;
        }
    
-       if (k === ' ') { 
-           e.preventDefault(); 
-           if (isPlaying) stop(); else if (!startBtn.disabled) start();
-           return; 
-       }
        if (k === 'r') { stop(); start(); return; }
    
        const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
-       let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.indexOf(k);
+       let inputMappedStr = k.toUpperCase();
+       if (e.code === 'ControlLeft') inputMappedStr = 'LCTRL';
+       if (e.code === 'ControlRight') inputMappedStr = 'RCTRL';
+       if (e.code === 'AltLeft') inputMappedStr = 'LALT';
+       if (e.code === 'AltRight') inputMappedStr = 'RALT';
+   
+       let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.map(k => k.toUpperCase()).indexOf(inputMappedStr);
    
        if (lane !== -1 && !keyPressedState[lane]) {
            pressLaneInput(lane, "kbd_" + lane);
@@ -1513,10 +1763,18 @@
    };
    
    window.onkeyup = (e) => {
-       if (document.activeElement.tagName === 'INPUT') return;
+       if (document.activeElement.tagName === 'INPUT' || keybindListening !== -1) return;
        const k = e.key.toLowerCase();
        const arrowMap = { "arrowleft": 0, "arrowdown": 1, "arrowup": 2, "arrowright": 3 };
-       let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.indexOf(k);
+       
+       let inputMappedStr = k.toUpperCase();
+       if (e.code === 'ControlLeft') inputMappedStr = 'LCTRL';
+       if (e.code === 'ControlRight') inputMappedStr = 'RCTRL';
+       if (e.code === 'AltLeft') inputMappedStr = 'LALT';
+       if (e.code === 'AltRight') inputMappedStr = 'RALT';
+       
+       let lane = arrowMap[k] !== undefined ? arrowMap[k] : keys.map(k => k.toUpperCase()).indexOf(inputMappedStr);
+       
        if (lane !== -1) releaseLaneInput(lane, "kbd_" + lane);
    };
    

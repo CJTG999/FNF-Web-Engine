@@ -252,6 +252,17 @@ input[type="range"]::-webkit-slider-thumb {
     box-shadow: var(--glow-purple);
 }
 
+.btn-ui.btn-danger {
+    background: rgba(249, 57, 63, 0.12);
+    border-color: rgba(249, 57, 63, 0.4);
+    color: var(--accent-magenta);
+}
+
+.btn-ui.btn-danger:hover {
+    background: rgba(249, 57, 63, 0.25);
+    border-color: var(--accent-magenta);
+}
+
 .btn-studio-link {
     background: linear-gradient(135deg, rgba(141, 92, 255, 0.2), rgba(0, 210, 255, 0.1));
     border: 1px solid var(--border-accent);
@@ -314,6 +325,26 @@ input[type="range"]::-webkit-slider-thumb {
 
 #fps-display.hidden {
     display: none;
+}
+
+/* --- V-SLICE STYLE CAPTIONS --- */
+#vslice-lyrics {
+    position: absolute;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 85%;
+    text-align: center;
+    font-family: var(--font-sans);
+    font-weight: 900;
+    font-size: 32px;
+    color: #ffffff;
+    text-shadow: 3px 3px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 0px 8px 16px rgba(0,0,0,0.8);
+    z-index: 45;
+    pointer-events: none;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    line-height: 1.2;
 }
 
 canvas#game {
