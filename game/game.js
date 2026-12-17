@@ -480,7 +480,7 @@
        let manifestFiles = [];
        
        try {
-           const res = await fetch('./songpacks/index.json');
+           const res = await fetch('https://cdn.jsdelivr.net/gh/CJTG999/FNF-Web-Engine@latest/game/songpacks/index.json');
            if (res.ok) {
                manifestFiles = await res.json();
            }
@@ -491,7 +491,7 @@
            manifestFiles = [];
            for (const fileName of commonPacks) {
                try {
-                   const headRes = await fetch(`./songpacks/${fileName}`, { method: 'HEAD' });
+                   const headRes = await fetch(`https://cdn.jsdelivr.net/gh/CJTG999/FNF-Web-Engine@latest/game/songpacks/${fileName}`, { method: 'HEAD' });
                    if (headRes.ok) {
                        manifestFiles.push(fileName);
                    }
@@ -503,7 +503,7 @@
            const packName = fileName;
            const toast = showToast(`Found songpack: ${packName}`, true);
            try {
-               const response = await fetch(`./songpacks/${fileName}`);
+               const response = await fetch(`https://cdn.jsdelivr.net/gh/CJTG999/FNF-Web-Engine@latest/game/songpacks/${fileName}`);
                if (!response.ok) {
                    if (toast) toast.remove(500);
                    continue;
