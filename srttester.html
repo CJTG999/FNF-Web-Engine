@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FNF Style SRT Caption Visualizer</title>
+  <style>
+    :root {
+      --bg-color: #121216;
+      --panel-bg: #1e1e24;
+      --accent: #00ffff;
+      --fnf-text: #00ffff;
+      --fnf-stroke: #000000;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg-color);
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      padding: 15px 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .file-inputs, .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: center;
+    }
+
+    label {
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    input[type="file"] {
+      background: #2a2a35;
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px solid #3a3a4c;
+      color: #fff;
+    }
+
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-grow: 1;
+    }
+
+    input[type="range"] {
+      flex-grow: 1;
+    }
+
+    button {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 10px 16px;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #00cccc;
+    }
+
+    audio {
+      width: 100%;
+      margin-top: 5px;
+    }
+
+    /* FNF Caption Display Area */
+    #stage {
+      width: 100%;
+      height: 250px;
+      background: #050508;
+      border: 2px solid #2a2a35;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #caption-display {
+      font-size: 32px;
+      font-weight: 900;
+      font-family: 'Impact', 'Arial Black', sans-serif;
+      color: var(--fnf-text);
+      text-transform: uppercase;
+      text-align: center;
+      padding: 0 20px;
+      letter-spacing: 1px;
+      
+      /* FNF style text outline/stroke effect */
+      text-shadow: 
+        -3px -3px 0 var(--fnf-stroke),
+         3px -3px 0 var(--fnf-stroke),
+        -3px  3px 0 var(--fnf-stroke),
+         3px  3px 0 var(--fnf-stroke),
+        -4px  0px 0 var(--fnf-stroke),
+         4px  0px 0 var(--fnf-stroke),
+         0px -4px 0 var(--fnf-stroke),
+         0px  4px 0 var(--fnf-stroke);
+      
+      transform: skewX(-5deg);
+      transition: transform 0.05s ease-out;
+    }
+
+    #caption-display.active {
+      transform: skewX(-5deg) scale(1.05);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- File Upload Inputs -->
+    <div class="panel file-inputs">
+      <div>
+        <label>Audio File:</label><br>
+        <input type="file" id="audio-input" accept="audio/*">
+      </div>
+      <div>
+        <label>SRT File:</label><br>
+        <input type="file" id="srt-input" accept=".srt">
+      </div>
+    </div>
+
+    <!-- FNF Caption Visualizer Stage -->
+    <div id="stage">
+      <div id="caption-display">Load audio & SRT...</div>
+    </div>
+
+    <!-- Audio Player -->
+    <div class="panel">
+      <audio id="audio-player" controls></audio>
+    </div>
+
+    <!-- Offset & Export Controls -->
+    <div class="panel controls">
+      <div class="slider-container">
+        <label for="offset-slider">Offset (ms):</label>
+        <input type="range" id="offset-slider" min="-5000" max="5000" value="0" step="10">
+        <span id="offset-val">0 ms</span>
+      </div>
+      <button id="export-btn">Export Offsetted SRT</button>
+    </div>
+  </div>
+
+  <script>
+    const audioInput = document.getElementById('audio-input');
+    const srtInput = document.getElementById('srt-input');
+    const audioPlayer = document.getElementById('audio-player');
+    const captionDisplay = document.getElementById('caption-display');
+    const offsetSlider = document.getElementById('offset-slider');
+    const offsetVal = document.getElementById('offset-val');
+    const exportBtn = document.getElementById('export-btn');
+
+    let parsedCaptions = [];
+    let currentOffsetMs = 0;
+
+    // Load Audio File
+    audioInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        audioPlayer.src = URL.createObjectURL(file);
+      }
+    });
+
+    // Load and Parse SRT File
+    srtInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          parsedCaptions = parseSRT(event.target.result);
+          captionDisplay.innerText = "Ready!";
+        };
+        reader.readAsText(file);
+      }
+    });
+
+    // Parse SRT format to array of objects
+    function parseSRT(srtText) {
+      const blocks = srtText.trim().replace(/\r\n/g, '\n').split('\n\n');
+      const captions = [];
+
+      blocks.forEach(block => {
+        const lines = block.split('\n');
+        if (lines.length >= 3) {
+          const timeMatch = lines[1].match(/(\d{2}):(\d{2}):(\d{2}),(\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2}),(\d{3})/);
+          if (timeMatch) {
+            const startTime = timeToSeconds(timeMatch[1], timeMatch[2], timeMatch[3], timeMatch[4]);
+            const endTime = timeToSeconds(timeMatch[5], timeMatch[6], timeMatch[7], timeMatch[8]);
+            const text = lines.slice(2).join('\n');
+            captions.push({ startTime, endTime, text });
+          }
+        }
+      });
+      return captions;
+    }
+
+    function timeToSeconds(h, m, s, ms) {
+      return parseInt(h) * 3600 + parseInt(m) * 60 + parseInt(s) + parseInt(ms) / 1000;
+    }
+
+    function secondsToSRTTime(totalSeconds) {
+      if (totalSeconds < 0) totalSeconds = 0;
+      const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+      const s = String(Math.floor(totalSeconds % 60)).padStart(2, '0');
+      const ms = String(Math.round((totalSeconds % 1) * 1000)).padStart(3, '0');
+      return `${h}:${m}:${s},${ms}`;
+    }
+
+    // Offset Slider Listener
+    offsetSlider.addEventListener('input', (e) => {
+      currentOffsetMs = parseInt(e.target.value);
+      offsetVal.innerText = `${currentOffsetMs} ms`;
+    });
+
+    // Update Captions during Audio Playback
+    audioPlayer.addEventListener('timeupdate', () => {
+      if (parsedCaptions.length === 0) return;
+
+      const currentTime = audioPlayer.currentTime;
+      const offsetInSeconds = currentOffsetMs / 1000;
+
+      // Find caption that matches current time + offset
+      const activeCaption = parsedCaptions.find(c => {
+        const adjustedStart = c.startTime - offsetInSeconds;
+        const adjustedEnd = c.endTime - offsetInSeconds;
+        return currentTime >= adjustedStart && currentTime <= adjustedEnd;
+      });
+
+      if (activeCaption) {
+        if (captionDisplay.innerText !== activeCaption.text) {
+          captionDisplay.innerText = activeCaption.text;
+          captionDisplay.classList.add('active');
+          setTimeout(() => captionDisplay.classList.remove('active'), 50);
+        }
+      } else {
+        captionDisplay.innerText = "";
+      }
+    });
+
+    // Export Offsetted SRT File
+    exportBtn.addEventListener('click', () => {
+      if (parsedCaptions.length === 0) {
+        alert("Please load an SRT file first.");
+        return;
+      }
+
+      const offsetInSeconds = currentOffsetMs / 1000;
+      let srtContent = "";
+
+      parsedCaptions.forEach((c, index) => {
+        const newStart = Math.max(0, c.startTime + offsetInSeconds);
+        const newEnd = Math.max(0, c.endTime + offsetInSeconds);
+
+        srtContent += `${index + 1}\n`;
+        srtContent += `${secondsToSRTTime(newStart)} --> ${secondsToSRTTime(newEnd)}\n`;
+        srtContent += `${c.text}\n\n`;
+      });
+
+      const blob = new Blob([srtContent], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "offsetted_captions.srt";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+
+</body>
+</html>

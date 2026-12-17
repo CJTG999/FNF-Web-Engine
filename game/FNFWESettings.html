@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FNF Web Engine — Settings Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #08090d;
+  --panel: rgba(18, 20, 29, .88);
+  --panel-2: rgba(24, 27, 39, .82);
+  --border: rgba(255,255,255,.09);
+  --text: #f4f6ff;
+  --muted: #8d94a8;
+  --accent: #8d5cff;
+  --accent-2: #4ddcff;
+  --good: #65e6a3;
+  --danger: #ff668f;
+  --shadow: 0 24px 70px rgba(0,0,0,.35);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  font-family: 'Outfit', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(141,92,255,.17), transparent 28rem),
+    radial-gradient(circle at 90% 10%, rgba(77,220,255,.09), transparent 25rem),
+    linear-gradient(135deg, #07080c, #0b0d14 52%, #08090d);
+}
+
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+
+.app {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 28px 18px;
+  border-right: 1px solid var(--border);
+  background: rgba(7,8,12,.72);
+  backdrop-filter: blur(24px);
+  display: flex;
+  flex-direction: column;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 28px;
+}
+
+.logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #090a0f;
+  box-shadow: 0 0 32px rgba(141,92,255,.32);
+}
+
+.brand strong { font-size: 15px; }
+.brand span { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+.nav-label {
+  padding: 0 13px;
+  margin: 10px 0 8px;
+  color: #5e6578;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nav button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  padding: 12px 13px;
+  border-radius: 11px;
+  text-align: left;
+  transition: .2s ease;
+}
+
+.nav button:hover {
+  color: var(--text);
+  background: rgba(255,255,255,.045);
+}
+
+.nav button.active {
+  color: white;
+  background: linear-gradient(90deg, rgba(141,92,255,.2), rgba(141,92,255,.05));
+  border-color: rgba(141,92,255,.25);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: rgba(255,255,255,.025);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 12px var(--good);
+}
+
+.main {
+  min-width: 0;
+  padding: 42px clamp(22px, 5vw, 74px) 80px;
+}
+
+.topbar {
+  max-width: 1150px;
+  margin: 0 auto 42px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eyebrow {
+  color: var(--accent-2);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 54px);
+  line-height: .98;
+  letter-spacing: -.055em;
+}
+
+.subtitle {
+  margin: 14px 0 0;
+  color: var(--muted);
+  max-width: 620px;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.btn {
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: rgba(255,255,255,.045);
+  padding: 10px 14px;
+  border-radius: 10px;
+  transition: .2s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn:hover { transform: translateY(-1px); background: rgba(255,255,255,.08); }
+.btn.primary {
+  border-color: rgba(141,92,255,.55);
+  background: linear-gradient(135deg, #8d5cff, #6e43d6);
+  box-shadow: 0 8px 30px rgba(141,92,255,.2);
+}
+.btn.danger { color: #ff9bb4; }
+
+.content {
+  max-width: 1150px;
+  margin: auto;
+}
+
+.section {
+  display: none;
+  animation: fade .25s ease;
+}
+.section.active { display: block; }
+
+@keyframes fade {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card {
+  background: linear-gradient(145deg, rgba(24,27,39,.88), rgba(13,15,22,.9));
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.card-head {
+  padding: 21px 23px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+}
+
+.card-head h2 {
+  font-size: 17px;
+  margin: 0;
+  letter-spacing: -.02em;
+}
+
+.card-head p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.card-body { padding: 7px 23px; }
+
+.setting {
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid rgba(255,255,255,.055);
+}
+
+.setting:last-child { border-bottom: 0; }
+
+.setting-info { min-width: 0; }
+.setting-title { font-size: 14px; font-weight: 650; }
+.setting-desc { color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.45; }
+
+.control {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.switch {
+  position: relative;
+  width: 48px;
+  height: 27px;
+  display: inline-block;
+}
+.switch input { display: none; }
+.slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #292d3b;
+  border: 1px solid rgba(255,255,255,.08);
+  transition: .2s;
+}
+.slider:before {
+  content: "";
+  position: absolute;
+  width: 19px;
+  height: 19px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: #a6adbf;
+  transition: .2s;
+}
+.switch input:checked + .slider {
+  background: linear-gradient(90deg, var(--accent), #b15cff);
+  box-shadow: 0 0 18px rgba(141,92,255,.3);
+}
+.switch input:checked + .slider:before {
+  transform: translateX(21px);
+  background: white;
+}
+
+.range {
+  width: 150px;
+  accent-color: var(--accent);
+}
+.value {
+  width: 45px;
+  text-align: right;
+  color: var(--accent-2);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+select, .text-input {
+  color: var(--text);
+  background: #151824;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 11px;
+  outline: none;
+}
+select:focus, .text-input:focus { border-color: var(--accent); }
+
+.color-row {
+  display: flex;
+  gap: 8px;
+}
+.color {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid rgba(255,255,255,.14);
+  border-radius: 9px;
+  background: transparent;
+}
+
+.preview {
+  position: relative;
+  min-height: 290px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(141,92,255,.18), transparent 12rem),
+    linear-gradient(135deg, #111420, #08090e);
+}
+
+.preview:before {
+  content: "FNFWE";
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  transform: translate(-50%, -50%);
+  font-size: 70px;
+  font-weight: 950;
+  letter-spacing: -.09em;
+  color: rgba(255,255,255,.055);
+}
+
+.preview-label {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.notes {
+  position: absolute;
+  bottom: 35px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 11px;
+}
+
+.note {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  color: #090a0f;
+  box-shadow: 0 0 25px currentColor;
+}
+.note:nth-child(1) { background: #c24b99; color: #c24b99; }
+.note:nth-child(2) { background: #00d7e8; color: #00d7e8; }
+.note:nth-child(3) { background: #73e85c; color: #73e85c; }
+.note:nth-child(4) { background: #ff5264; color: #ff5264; }
+.note span {
+  color: #0b0d12;
+  filter: brightness(.7);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.profile-list {
+  display: grid;
+  gap: 10px;
+}
+.profile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.03);
+  border-radius: 12px;
+}
+.profile strong { font-size: 13px; }
+.profile span { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+
+.toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  padding: 13px 16px;
+  border: 1px solid rgba(101,230,163,.35);
+  background: rgba(14,26,23,.95);
+  color: #b9f6d6;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: .25s ease;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 850px) {
+  .app { display: block; }
+  .sidebar {
+    position: static;
+    height: auto;
+    padding: 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { padding-bottom: 14px; }
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .nav-label, .sidebar-footer { display: none; }
+  .main { padding: 28px 16px 60px; }
+  .topbar { display: block; }
+  .actions { justify-content: flex-start; margin-top: 20px; }
+  .grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 540px) {
+  .nav { grid-template-columns: repeat(2, 1fr); }
+  .setting { align-items: flex-start; flex-direction: column; padding: 16px 0; }
+  .control { width: 100%; }
+  .range { flex: 1; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">FNF</div>
+      <div>
+        <strong>FNF Web Engine</strong>
+        <span>Settings Studio</span>
+      </div>
+    </div>
+
+    <div class="nav-label">Configuration</div>
+    <nav class="nav">
+      <button class="active" data-section="gameplay">Gameplay</button>
+      <button data-section="controls">Controls</button>
+      <button data-section="audio">Audio</button>
+      <button data-section="visuals">Visuals</button>
+      <button data-section="backgrounds">Backgrounds</button>
+      <button data-section="performance">Performance</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status"><span class="dot"></span> Settings sync enabled</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="eyebrow">FNFWE Advanced Settings Studio</div>
+        <h1>Make the engine yours.</h1>
+        <p class="subtitle">A dedicated control center for FNF Web Engine. Changes save instantly to local storage and sync with the engine in real time.</p>
+      </div>
+      <div class="actions">
+        <a href="/FNFWE.html" class="btn">← Return to Engine</a>
+        <button class="btn" id="exportBtn">Export JSON</button>
+        <button class="btn" id="resetBtn">Reset Defaults</button>
+        <button class="btn primary" id="saveBtn">Save Preferences</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <section class="section active" id="gameplay">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Core Gameplay</h2>
+                  <p>Change how FNFWE feels to play.</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="setting">
+                  <div class="setting-info"><div class="setting-title">Downscroll</div><div class="setting-desc">Move incoming notes from the top of the screen to the bottom.</div></div>
+                  <div class="control"><label class="switch"><input type="checkbox" data-setting="downscroll"><span class="slider"></span></label></div>
+                </div>
+                <div class="setting">
+                  <div class="setting-info"><div class="setting-title">Middlescroll</div><div class="setting-desc">Center the player's notes and reduce the opponent's lane visibility.</div></div>
+                  <div class="control"><label class="switch"><input type="checkbox" data-setting="middlescroll"><span class="slider"></span></label></div>
+                </div>
+                <div class="setting">
+                  <div class="setting-info"><div class="setting-title">Ghost Tapping</div><div class="setting-desc">Allow hitting empty lanes without receiving a miss.</div></div>
+                  <div class="control"><label class="switch"><input type="checkbox" data-setting="ghostTapping"><span class="slider"></span></label></div>
+                </div>
+                <div class="setting">
+                  <div class="setting-info"><div class="setting-title">Botplay</div><div class="setting-desc">Let the engine play the chart automatically.</div></div>
+                  <div class="control"><label class="switch"><input type="checkbox" data-setting="botplay"><span class="slider"></span></label></div>
+                </div>
+                <div class="setting">
+                  <div class="setting-info"><div class="setting-title">Playback Speed</div><div class="setting-desc">Adjust the entire song playback rate.</div></div>
+                  <div class="control"><input class="range" type="range" min=".5" max="2" step=".05" value="1" data-setting="playbackSpeed"><span class="value" data-value="playbackSpeed">1.00x</span></div>
+                </div>
+                <div class="setting">
+                  <div class="setting-info"><div class="setting-title">Song Offset</div><div class="setting-desc">Shift chart timing to compensate for audio or display latency.</div></div>
+                  <div class="control"><input class="range" type="range" min="-300" max="300" step="1" value="0" data-setting="songOffset"><span class="value" data-value="songOffset">0 ms</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><div><h2>Note Behavior</h2><p>Fine-tune the way notes react during gameplay.</p></div></div>
+              <div class="card-body">
+                <div class="setting">
+                  <div class="setting-info"><div class="setting-title">Note Splashes</div><div class="setting-desc">Show visual feedback when hitting notes accurately.</div></div>
+                  <div class="control"><label class="switch"><input type="checkbox" checked data-setting="noteSplashes"><span class="slider"></span></label></div>
+                </div>
+                <div class="setting">
+                  <div class="setting-info"><div class="setting-title">Hold Note Animation</div><div class="setting-desc">Use animated feedback while holding sustain notes.</div></div>
+                  <div class="control"><label class="switch"><input type="checkbox" checked data-setting="holdAnimation"><span class="slider"></span></label></div>
+                </div>
+                <div class="setting">
+                  <div class="setting-info"><div class="setting-title">Scroll Speed</div><div class="setting-desc">Control the visual speed of incoming notes.</div></div>
+                  <div class="control"><input class="range" type="range" min=".5" max="3" step=".05" value="1" data-setting="scrollSpeed"><span class="value" data-value="scrollSpeed">1.00x</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview">
+            <div class="preview-label">Live preview</div>
+            <div class="notes">
+              <div class="note"><span>←</span></div>
+              <div class="note"><span>↓</span></div>
+              <div class="note"><span>↑</span></div>
+              <div class="note"><span>→</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="controls">
+        <div class="card">
+          <div class="card-head"><div><h2>Keyboard Controls</h2><p>Configure the keys used to play FNFWE.</p></div><button class="btn" id="resetKeys">Reset Defaults</button></div>
+          <div class="card-body">
+            <div class="setting"><div class="setting-info"><div class="setting-title">Left Note</div><div class="setting-desc">Key used for the left lane.</div></div><div class="control"><input class="text-input" value="A" data-setting="keyLeft"></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Down Note</div><div class="setting-desc">Key used for the down lane.</div></div><div class="control"><input class="text-input" value="S" data-setting="keyDown"></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Up Note</div><div class="setting-desc">Key used for the up lane.</div></div><div class="control"><input class="text-input" value="W" data-setting="keyUp"></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Right Note</div><div class="setting-desc">Key used for the right lane.</div></div><div class="control"><input class="text-input" value="D" data-setting="keyRight"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="audio">
+        <div class="card">
+          <div class="card-head"><div><h2>Audio Mixer</h2><p>Control each part of the FNFWE audio experience independently.</p></div></div>
+          <div class="card-body">
+            <div class="setting"><div class="setting-info"><div class="setting-title">Master Volume</div><div class="setting-desc">Overall engine volume.</div></div><div class="control"><input class="range" type="range" min="0" max="100" value="100" data-setting="masterVolume"><span class="value" data-value="masterVolume">100%</span></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Instrumental Volume</div><div class="setting-desc">Volume of the instrumental track.</div></div><div class="control"><input class="range" type="range" min="0" max="100" value="100" data-setting="instrumentalVolume"><span class="value" data-value="instrumentalVolume">100%</span></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Vocals Volume</div><div class="setting-desc">Volume of the vocal track.</div></div><div class="control"><input class="range" type="range" min="0" max="100" value="100" data-setting="vocalsVolume"><span class="value" data-value="vocalsVolume">100%</span></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Hit Sound Volume</div><div class="setting-desc">Volume of note-hit feedback sounds.</div></div><div class="control"><input class="range" type="range" min="0" max="100" value="50" data-setting="hitSoundVolume"><span class="value" data-value="hitSoundVolume">50%</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="visuals">
+        <div class="card">
+          <div class="card-head"><div><h2>Visual Experience</h2><p>Customize the look and feel of the game.</p></div></div>
+          <div class="card-body">
+            <div class="setting"><div class="setting-info"><div class="setting-title">FPS Counter</div><div class="setting-desc">Display live performance information in-game.</div></div><div class="control"><label class="switch"><input type="checkbox" data-setting="fpsCounter"><span class="slider"></span></label></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Reduced Flashing Effects</div><div class="setting-desc">Reduce intense flashes and visual effects across gameplay.</div></div><div class="control"><label class="switch"><input type="checkbox" data-setting="reducedFlashing"><span class="slider"></span></label></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">UI Scale</div><div class="setting-desc">Adjust the size of interface elements.</div></div><div class="control"><select data-setting="uiScale"><option value="0.8">80%</option><option value="1" selected>100%</option><option value="1.2">120%</option><option value="1.4">140%</option></select></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Note Colors</div><div class="setting-desc">Customize the four default note colors.</div></div><div class="control color-row"><input type="color" class="color" value="#c24b99" data-setting="colorLeft"><input type="color" class="color" value="#00d7e8" data-setting="colorDown"><input type="color" class="color" value="#73e85c" data-setting="colorUp"><input type="color" class="color" value="#ff5264" data-setting="colorRight"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="backgrounds">
+        <div class="card">
+          <div class="card-head"><div><h2>Backgrounds & Media</h2><p>Configure the visual media behind gameplay.</p></div></div>
+          <div class="card-body">
+            <div class="setting"><div class="setting-info"><div class="setting-title">Background Image</div><div class="setting-desc">Choose how static background images are handled.</div></div><div class="control"><select data-setting="backgroundMode"><option value="Songpack Default">Songpack Default</option><option value="Custom Image">Custom Image</option><option value="Disabled">Disabled</option></select></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Background Video</div><div class="setting-desc">Allow video backgrounds when provided by a songpack.</div></div><div class="control"><label class="switch"><input type="checkbox" checked data-setting="backgroundVideo"><span class="slider"></span></label></div></div>
+            <div class="setting"><div class="setting-info"><div class="setting-title">Background Opacity</div><div class="setting-desc">Control how strongly the background is displayed.</div></div><div class="control"><input class="range" type="range" min="0" max="100" value="100" data-setting="backgroundOpacity"><span class="value" data-value="backgroundOpacity">100%</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="performance">
+        <div class="card">
+          <div class="card-head"><div><h2>Performance</h2><p>Prioritize smooth gameplay on different hardware configurations.</p></div></div>
+          <div class="card-body">
+            <div class="setting">
+              <div class="setting-info"><div class="setting-title">Performance Profile</div><div class="setting-desc">Select quality presets tailored to your hardware.</div></div>
+              <div class="control">
+                <select data-setting="quality">
+                  <option value="High">High Performance</option>
+                  <option value="Balanced" selected>Balanced</option>
+                  <option value="Low Power">Low Power Mode</option>
+                  <option value="Performance">Performance</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting">
+              <div class="setting-info"><div class="setting-title">Low-Power Mode</div><div class="setting-desc">Disable visual effects and lower background activity to maximize performance or battery life.</div></div>
+              <div class="control"><label class="switch"><input type="checkbox" data-setting="lowPower"><span class="slider"></span></label></div>
+            </div>
+            <div class="setting">
+              <div class="setting-info"><div class="setting-title">Particle Effects</div><div class="setting-desc">Enable additional visual particle effects during gameplay.</div></div>
+              <div class="control"><label class="switch"><input type="checkbox" checked data-setting="particles"><span class="slider"></span></label></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="profiles">
+        <div class="card">
+          <div class="card-head"><div><h2>Settings Profiles</h2><p>Save different configurations for different ways of playing.</p></div></div>
+          <div class="card-body">
+            <div class="profile-list">
+              <div class="profile"><div><strong>Default</strong><span>Standard FNFWE configuration</span></div><button class="btn">Active</button></div>
+              <div class="profile"><div><strong>Performance Mode</strong><span>Reduced effects and visual quality</span></div><button class="btn">Load</button></div>
+              <div class="profile"><div><strong>Custom Profile</strong><span>Your own settings configuration</span></div><button class="btn">Load</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast">Settings saved to browser memory.</div>
+
+<script>
+const STORAGE_KEY = "fnfwe_settings";
+const SETTINGS_VERSION = 1;
+
+const defaults = {
+  downscroll: false,
+  middlescroll: false,
+  ghostTapping: true,
+  botplay: false,
+  noteSplashes: true,
+  holdAnimation: true,
+  playbackSpeed: 1,
+  songOffset: 0,
+  scrollSpeed: 1,
+  keyLeft: "A",
+  keyDown: "S",
+  keyUp: "W",
+  keyRight: "D",
+  masterVolume: 100,
+  instrumentalVolume: 100,
+  vocalsVolume: 100,
+  hitSoundVolume: 50,
+  fpsCounter: false,
+  reducedFlashing: false,
+  uiScale: 1,
+  colorLeft: "#c24b99",
+  colorDown: "#00d7e8",
+  colorUp: "#73e85c",
+  colorRight: "#ff5264",
+  backgroundMode: "Songpack Default",
+  backgroundVideo: true,
+  backgroundOpacity: 100,
+  quality: "Balanced",
+  particles: true,
+  lowPower: false
+};
+
+function loadSettings() {
+  let savedData = {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      savedData = JSON.parse(raw);
+    }
+  } catch (e) {
+    console.error("Failed to parse local settings:", e);
+  }
+
+  // Handle boolean to string legacy mappings if present
+  if (typeof savedData.lowPower === "string") {
+    savedData.lowPower = savedData.lowPower === "true";
+  }
+  if (typeof savedData.reducedFlashing === "string") {
+    savedData.reducedFlashing = savedData.reducedFlashing === "true";
+  }
+
+  return { ...defaults, ...savedData };
+}
+
+let settings = loadSettings();
+
+const toast = document.getElementById("toast");
+
+function showToast(message = "Settings saved successfully!") {
+  toast.textContent = message;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
+function saveSettings(show = true) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem("fnfwe_settings_version", SETTINGS_VERSION);
+    if (show) showToast();
+    window.dispatchEvent(new CustomEvent("fnfwe-settings-changed", { detail: settings }));
+  } catch (e) {
+    console.error("Failed to save settings:", e);
+  }
+}
+
+function updateValueLabel(key, value) {
+  const label = document.querySelector(`[data-value="${key}"]`);
+  if (!label) return;
+
+  if (key === "playbackSpeed" || key === "scrollSpeed") label.textContent = `${Number(value).toFixed(2)}x`;
+  else if (key === "songOffset") label.textContent = `${value} ms`;
+  else label.textContent = `${value}%`;
+}
+
+function applySettingsToUI() {
+  document.querySelectorAll("[data-setting]").forEach(el => {
+    const key = el.dataset.setting;
+    if (!(key in settings)) return;
+
+    if (el.type === "checkbox") {
+      el.checked = Boolean(settings[key]);
+    } else {
+      el.value = settings[key];
+    }
+
+    updateValueLabel(key, settings[key]);
+  });
+
+  document.querySelectorAll(".note").forEach((note, i) => {
+    const keys = ["colorLeft", "colorDown", "colorUp", "colorRight"];
+    if (settings[keys[i]]) {
+      note.style.background = settings[keys[i]];
+      note.style.color = settings[keys[i]];
+    }
+  });
+}
+
+document.querySelectorAll("[data-setting]").forEach(el => {
+  const handleInputChange = () => {
+    const key = el.dataset.setting;
+    let value;
+    if (el.type === "checkbox") {
+      value = el.checked;
+    } else if (el.type === "range" || el.type === "number") {
+      value = isNaN(Number(el.value)) ? el.value : Number(el.value);
+    } else {
+      value = el.value;
+    }
+    settings[key] = value;
+    if (el.type === "range") updateValueLabel(key, el.value);
+    applySettingsToUI();
+    saveSettings(false);
+  };
+
+  el.addEventListener("input", handleInputChange);
+  el.addEventListener("change", handleInputChange);
+});
+
+document.querySelectorAll(".nav button").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    button.classList.add("active");
+    const targetSection = document.getElementById(button.dataset.section);
+    if (targetSection) targetSection.classList.add("active");
+  });
+});
+
+document.getElementById("saveBtn").addEventListener("click", () => saveSettings(true));
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (!confirm("Reset all settings to their defaults?")) return;
+  settings = { ...defaults };
+  applySettingsToUI();
+  saveSettings(true);
+  showToast("Settings reset to defaults.");
+});
+
+document.getElementById("resetKeys")?.addEventListener("click", () => {
+  ["keyLeft", "keyDown", "keyUp", "keyRight"].forEach(k => settings[k] = defaults[k]);
+  applySettingsToUI();
+  saveSettings(true);
+  showToast("Keys reset to default binds.");
+});
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(settings, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "fnfwe-settings.json";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Settings exported.");
+});
+
+window.addEventListener("storage", event => {
+  if (event.key !== STORAGE_KEY) return;
+  settings = loadSettings();
+  applySettingsToUI();
+  showToast("Settings updated from external window.");
+});
+
+applySettingsToUI();
+</script>
+</body>
+</html>
