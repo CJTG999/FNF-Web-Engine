@@ -6,8 +6,8 @@
 ## Please post ideas in the issues tab or make a pr!
 
 
-* (https://fnfwe.cjtg999.lol/)[cjtg999.lol link]
-* (https://fnfwe.cjtg.lol/)[cjtg.lol link]
+* [https://fnfwe.cjtg999.lol/](cjtg999.lol link)
+* [https://fnfwe.cjtg.lol/](cjtg.lol link)
 
 
 * works on Mobile too!
