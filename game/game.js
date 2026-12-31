@@ -1499,9 +1499,10 @@
    
    function loop(now) {
        pollGamepad();
-       if (!isPlaying || isPaused || isCountingDown) return;
+       if (!isPlaying || isPaused) return;
+       const countdownRendering = isCountingDown;
    
-       if (activeRuntimeSettings.fpsCounter) {
+       if (!countdownRendering && activeRuntimeSettings.fpsCounter) {
            frameCount++;
            if (now - lastFpsUpdate >= 500) {
                fps = Math.round((frameCount * 1000) / (now - lastFpsUpdate));
@@ -1515,8 +1516,10 @@
        const stageWidth = canvas.style.width ? parseInt(canvas.style.width, 10) : window.innerWidth;
        const stageHeight = canvas.style.height ? parseInt(canvas.style.height, 10) : window.innerHeight;
    
-       const rawTime = (audioCtx.currentTime - startTime) * 1000 * activeRuntimeSettings.playbackSpeed;
-       songTime = rawTime - activeRuntimeSettings.songOffset - (activeRuntimeSettings.inputDelay || 0);
+       if (!countdownRendering) {
+           const rawTime = (audioCtx.currentTime - startTime) * 1000 * activeRuntimeSettings.playbackSpeed;
+           songTime = rawTime - activeRuntimeSettings.songOffset - (activeRuntimeSettings.inputDelay || 0);
+       }
    
        ctx.fillStyle = '#08090d'; 
        ctx.fillRect(0, 0, stageWidth, stageHeight);
@@ -1535,7 +1538,7 @@
        const metrics = getReceptorMetrics();
        opponentPressedState = [false, false, false, false];
    
-       activeNotes.forEach(n => {
+       if (!countdownRendering) activeNotes.forEach(n => {
            if (n.holdLength > 0 && n.holding) {
                if (n.isPlayer && !activeRuntimeSettings.botplay && !keyPressedState[n.lane]) {
                    n.holding = false; n.holdEnded = true; 
