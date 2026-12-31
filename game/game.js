@@ -42,6 +42,7 @@
        fpsCounter: true,
        vsync: true,
        performanceMode: false,
+       startCountdown: false,
        reducedFlashing: false,
        uiScale: 1.0,
        colorLeft: "#c24b99",
@@ -324,6 +325,7 @@
        updateToggleBtn('scroll-toggle', 'Downscroll', activeRuntimeSettings.downscroll);
        updateToggleBtn('middle-toggle', 'Middlescroll', activeRuntimeSettings.middlescroll);
        updateToggleBtn('performance-toggle', 'Performance Mode', activeRuntimeSettings.performanceMode);
+       updateToggleBtn('start-countdown-toggle', 'Start Countdown', activeRuntimeSettings.startCountdown);
        updateToggleBtn('bot-toggle', 'Botplay', activeRuntimeSettings.botplay);
        updateToggleBtn('ghost-toggle', 'Ghost Tapping', activeRuntimeSettings.ghostTapping);
        updateToggleBtn('fps-toggle', 'FPS Counter', activeRuntimeSettings.fpsCounter);
@@ -1142,6 +1144,11 @@
        resizeCanvas();
        saveSettingsToStorage();
    };
+
+   document.getElementById('start-countdown-toggle').onclick = () => {
+       appSettings.startCountdown = !appSettings.startCountdown;
+       applySettingsToEngine(); saveSettingsToStorage();
+   };
    
    document.getElementById('bot-toggle').onclick = () => {
        appSettings.botplay = !appSettings.botplay;
@@ -1266,6 +1273,29 @@
            vocSource.connect(musicGain);
        }
    
+       if (activeRuntimeSettings.startCountdown) {
+           isCountingDown = true;
+           let count = 3;
+           pauseCountdownOverlay.innerText = count;
+           pauseCountdownOverlay.classList.remove('hidden');
+           requestAnimationFrame(loop);
+           await new Promise(resolve => {
+               const timer = setInterval(() => {
+                   count--;
+                   if (count > 0) {
+                       pauseCountdownOverlay.innerText = count;
+                   } else if (count === 0) {
+                       pauseCountdownOverlay.innerText = 'GO!';
+                   } else {
+                       clearInterval(timer);
+                       pauseCountdownOverlay.classList.add('hidden');
+                       isCountingDown = false;
+                       resolve();
+                   }
+               }, 600);
+           });
+       }
+
        startTime = audioCtx.currentTime;
        instSource.start(0); 
        if (vocSource) vocSource.start(0);
@@ -1280,7 +1310,7 @@
        startScreen.classList.add('hidden');
        pauseScreen.classList.add('hidden');
        resizeCanvas();
-       requestAnimationFrame(loop);
+       if (!activeRuntimeSettings.startCountdown) requestAnimationFrame(loop);
    }
    
    function stop() {
