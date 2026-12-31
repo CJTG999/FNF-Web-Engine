@@ -142,6 +142,8 @@
    
    let pauseSelectedIndex = 0;
    let notes = [], activeNotes = [];
+   let currentSongBpm = 100;
+   let countdownSoundBuffers = {};
    let splashes = [];
    let health = 0.5, score = 0, combo = 0, totalMisses = 0, totalHits = 0, totalNotesPassed = 0;
    
@@ -753,6 +755,7 @@
    function parseChart(json) {
        try {
            const data = json.song || json;
+           currentSongBpm = Number(data.bpm) > 0 ? Number(data.bpm) : 100;
            notes = [];
            const sections = data.notes || [];
            
@@ -1247,6 +1250,30 @@
    
    /* --- ENGINE CONTROL FLOW --- */
    
+   async function loadCountdownSounds() {
+       for (const label of ['3', '2', '1', 'GO!']) {
+           const file = label === 'GO!' ? 'go.mp3' : label + '.mp3';
+           try {
+               const response = await fetch('assets/' + file);
+               if (!response.ok) continue;
+               countdownSoundBuffers[label] = await audioCtx.decodeAudioData(await response.arrayBuffer());
+           } catch (e) {
+               // Countdown visuals still work if optional sound files aren't present yet.
+           }
+       }
+   }
+
+   function playCountdownSound(label) {
+       const buffer = countdownSoundBuffers[label];
+       if (!buffer) return;
+       try {
+           const source = audioCtx.createBufferSource();
+           source.buffer = buffer;
+           source.connect(hitGain);
+           source.start(0);
+       } catch (e) {}
+   }
+
    async function start() {
        if (!instBuf) return;
        if (audioCtx.state === 'suspended') await audioCtx.resume();
@@ -1280,24 +1307,27 @@
 
        if (activeRuntimeSettings.startCountdown) {
            isCountingDown = true;
-           let count = 3;
-           pauseCountdownOverlay.innerText = count;
+           const beatMs = 60000 / (currentSongBpm > 0 ? currentSongBpm : 100);
+           const countdownLabels = ['3', '2', '1', 'GO!'];
            pauseCountdownOverlay.classList.remove('hidden');
            requestAnimationFrame(loop);
            await new Promise(resolve => {
-               const timer = setInterval(() => {
-                   count--;
-                   if (count > 0) {
-                       pauseCountdownOverlay.innerText = count;
-                   } else if (count === 0) {
-                       pauseCountdownOverlay.innerText = 'GO!';
+               let beat = 0;
+               const showBeat = () => {
+                   pauseCountdownOverlay.innerText = countdownLabels[beat];
+                   playCountdownSound(countdownLabels[beat]);
+                   beat++;
+                   if (beat >= countdownLabels.length) {
+                       setTimeout(() => {
+                           pauseCountdownOverlay.classList.add('hidden');
+                           isCountingDown = false;
+                           resolve();
+                       }, beatMs);
                    } else {
-                       clearInterval(timer);
-                       pauseCountdownOverlay.classList.add('hidden');
-                       isCountingDown = false;
-                       resolve();
+                       setTimeout(showBeat, beatMs);
                    }
-               }, 600);
+               };
+               showBeat();
            });
        }
 
@@ -1823,4 +1853,5 @@
    
    startBtn.onclick = start;
    mobileStartBtn.onclick = start;
+   loadCountdownSounds();
    initAssets();
