@@ -1273,6 +1273,11 @@
            vocSource.connect(musicGain);
        }
    
+       document.body.classList.add('playing-active');
+       startScreen.classList.add('hidden');
+       pauseScreen.classList.add('hidden');
+       resizeCanvas();
+
        if (activeRuntimeSettings.startCountdown) {
            isCountingDown = true;
            let count = 3;
@@ -1306,10 +1311,6 @@
            bgVideo.play().catch(e => {});
        }
    
-       document.body.classList.add('playing-active');
-       startScreen.classList.add('hidden');
-       pauseScreen.classList.add('hidden');
-       resizeCanvas();
        if (!activeRuntimeSettings.startCountdown) requestAnimationFrame(loop);
    }
    
