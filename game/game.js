@@ -1136,6 +1136,13 @@
        applySettingsToEngine(); saveSettingsToStorage();
    };
    
+   document.getElementById('performance-toggle').onclick = () => {
+       appSettings.performanceMode = !appSettings.performanceMode;
+       applySettingsToEngine();
+       resizeCanvas();
+       saveSettingsToStorage();
+   };
+   
    document.getElementById('bot-toggle').onclick = () => {
        appSettings.botplay = !appSettings.botplay;
        applySettingsToEngine(); saveSettingsToStorage();
