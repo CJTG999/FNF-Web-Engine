@@ -1369,28 +1369,32 @@
        pauseScreen.classList.remove('hidden');
    }
    
-   function resumeGameWithCountdown() {
+   async function resumeGameWithCountdown() {
        if (!isPlaying || !isPaused) return;
+       if (audioCtx.state === 'suspended') await audioCtx.resume();
        pauseScreen.classList.add('hidden');
        isCountingDown = true;
-       
-       let count = 3;
-       pauseCountdownOverlay.innerText = count;
+
+       const beatMs = 60000 / (currentSongBpm > 0 ? currentSongBpm : 100);
+       const countdownLabels = ['3', '2', '1', 'GO!'];
        pauseCountdownOverlay.classList.remove('hidden');
-   
-       const timer = setInterval(() => {
-           count--;
-           if (count > 0) {
-               pauseCountdownOverlay.innerText = count;
-           } else if (count === 0) {
-               pauseCountdownOverlay.innerText = "GO!";
+
+       let beat = 0;
+       const showBeat = () => {
+           pauseCountdownOverlay.innerText = countdownLabels[beat];
+           playCountdownSound(countdownLabels[beat]);
+           beat++;
+           if (beat >= countdownLabels.length) {
+               setTimeout(() => {
+                   pauseCountdownOverlay.classList.add('hidden');
+                   isCountingDown = false;
+                   executeResume();
+               }, beatMs);
            } else {
-               clearInterval(timer);
-               pauseCountdownOverlay.classList.add('hidden');
-               isCountingDown = false;
-               executeResume();
+               setTimeout(showBeat, beatMs);
            }
-       }, 600);
+       };
+       showBeat();
    }
    
    function executeResume() {
