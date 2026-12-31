@@ -164,6 +164,12 @@
         <label>Import Songpack (.wem / .zip)</label>
         <input type="file" id="songpack-up" accept=".wem,.zip">
     </div>
+    <div class="input-group">
+        <label for="songpack-url">Import Songpack from Direct URL</label>
+        <input type="url" id="songpack-url" placeholder="https://example.com/songpack.zip" autocomplete="url">
+        <button id="songpack-url-load" class="btn-ui" type="button" style="margin-top: 6px;">Download & Import URL</button>
+        <div id="songpack-url-status" role="status" style="font-size: 11px; color: var(--text-muted); margin-top: 5px;"></div>
+    </div>
 
     <div class="input-group">
         <label>Custom Captions (.srt)</label>
@@ -204,6 +210,9 @@
             <option value="guns">Guns (Week 7)</option>
         </select>
         <input type="file" id="mobile-songpack-up" accept=".wem,.zip" style="margin-bottom: 10px;">
+        <input type="url" id="mobile-songpack-url" placeholder="Direct songpack ZIP URL" autocomplete="url" style="margin-bottom:  8px;">
+        <button id="mobile-songpack-url-load" class="btn-ui" type="button" style="width: 100%; margin-bottom: 10px;">Download & Import URL</button>
+        <div id="mobile-songpack-url-status" role="status" style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;"></div>
         <button id="mobile-start-btn" class="btn-start" style="width: 100%; padding: 14px;" disabled>SELECT A TRACK</button>
     </div>
 
@@ -277,5 +286,6 @@
 
 <div id="toast-container"></div>
 <script src="game/game.js"></script>
+<script src="game/direct-songpack-url.js"></script>
 </body>
 </html>
