@@ -1252,7 +1252,7 @@
    
    async function loadCountdownSounds() {
        for (const label of ['3', '2', '1', 'GO!']) {
-           const file = label === 'GO!' ? 'go.mp3' : label + '.mp3';
+           const file = label === 'GO!' ? 'go.ogg' : label + '.ogg';
            try {
                const response = await fetch('assets/' + file);
                if (!response.ok) continue;
