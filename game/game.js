@@ -41,6 +41,7 @@
        hitSoundVolume: 50,
        fpsCounter: true,
        vsync: true,
+       performanceMode: false,
        reducedFlashing: false,
        uiScale: 1.0,
        colorLeft: "#c24b99",
@@ -153,7 +154,7 @@
    let opponentPressedState = [false, false, false, false];
    
    function resizeCanvas() {
-       const dpr = window.devicePixelRatio || 1;
+       const dpr = activeRuntimeSettings.performanceMode ? 1 : (window.devicePixelRatio || 1);
        const stage = document.getElementById('main-stage');
        const width = stage ? stage.clientWidth : window.innerWidth;
        const height = stage ? stage.clientHeight : window.innerHeight;
@@ -322,6 +323,7 @@
    
        updateToggleBtn('scroll-toggle', 'Downscroll', activeRuntimeSettings.downscroll);
        updateToggleBtn('middle-toggle', 'Middlescroll', activeRuntimeSettings.middlescroll);
+       updateToggleBtn('performance-toggle', 'Performance Mode', activeRuntimeSettings.performanceMode);
        updateToggleBtn('bot-toggle', 'Botplay', activeRuntimeSettings.botplay);
        updateToggleBtn('ghost-toggle', 'Ghost Tapping', activeRuntimeSettings.ghostTapping);
        updateToggleBtn('fps-toggle', 'FPS Counter', activeRuntimeSettings.fpsCounter);
@@ -1512,7 +1514,7 @@
        ctx.fillStyle = '#08090d'; 
        ctx.fillRect(0, 0, stageWidth, stageHeight);
    
-       if (!isMobileMode && !activeRuntimeSettings.lowPower) {
+       if (!isMobileMode && !activeRuntimeSettings.lowPower && !activeRuntimeSettings.performanceMode) {
            ctx.save();
            ctx.globalAlpha = (activeRuntimeSettings.backgroundOpacity ?? 100) / 100;
            if (currentBgType === 'image' && bgImage.complete && bgImage.naturalWidth !== 0) {
@@ -1642,13 +1644,13 @@
    
        ctx.textAlign = "center"; ctx.textBaseline = "middle";
    
-       if (combo > 0 && !isMobileMode) {
+       if (combo > 0 && !isMobileMode && !activeRuntimeSettings.performanceMode) {
            ctx.fillStyle = comboUI.isFC ? "#ffd700" : "#ffffff";
            ctx.font = `bold ${36 * uScaleBase}px Outfit`;
            ctx.fillText(combo, uiX, uiY + 50);
        }
    
-       if (comboUI.alpha > 0) {
+       if (comboUI.alpha > 0 && !activeRuntimeSettings.performanceMode) {
            ctx.globalAlpha = comboUI.alpha;
            comboUI.yOffset -= 1.5; 
            if (comboUI.scale > 1.0) comboUI.scale -= 0.05;
